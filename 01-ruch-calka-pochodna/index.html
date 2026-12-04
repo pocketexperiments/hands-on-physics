@@ -1,0 +1,720 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ruch, pola i nachylenia</title>
+<style>
+:root{
+  --bg:#f6f4ef; --card:#ffffff; --ink:#1f2937; --muted:#6b7280; --line:#e5e7eb; --soft:#f3f4f6;
+  --x:#059669; --v:#2563eb; --a:#ea580c; --neg:#9333ea; --avg:#d97706;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 system-ui,"Segoe UI",Roboto,sans-serif}
+main{max-width:980px;margin:0 auto;padding:24px 16px 80px}
+h1{font-size:2.1rem;line-height:1.2;margin:.3em 0 .2em}
+h2{font-size:1.45rem;margin:.1em 0 .4em}
+h3{font-size:1.1rem;margin:1em 0 .3em}
+.lead{color:var(--muted);font-size:1.08rem}
+section{background:var(--card);border-radius:16px;padding:20px 22px;margin:22px 0;box-shadow:0 1px 3px rgba(0,0,0,.07)}
+.num{display:inline-block;background:var(--ink);color:#fff;border-radius:50%;width:1.6em;height:1.6em;text-align:center;line-height:1.6em;font-size:.85em;margin-right:.4em}
+canvas{width:100%;display:block;touch-action:none;border-radius:8px}
+.plot{height:290px}.plot.mid{height:220px}.plot.small{height:190px}.track{height:120px;background:#fafaf7}
+.controls{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;margin:12px 0}
+.controls label{display:flex;align-items:center;gap:8px}
+input[type=range]{width:220px;accent-color:var(--v)}
+select,button{font:inherit;font-size:.95rem;padding:6px 12px;border-radius:8px;border:1px solid #d1d5db;background:#fff;cursor:pointer}
+button.go{background:var(--ink);color:#fff;border-color:var(--ink)}
+button:hover{filter:brightness(.95)}
+.read{background:var(--soft);border-radius:10px;padding:10px 14px;font-variant-numeric:tabular-nums;margin:10px 0}
+.read b{font-weight:650}
+.x{color:var(--x);font-weight:650}.v{color:var(--v);font-weight:650}.a{color:var(--a);font-weight:650}.avg{color:var(--avg);font-weight:650}
+.tip{border-left:4px solid var(--avg);background:#fffbeb;padding:10px 14px;border-radius:0 10px 10px 0;margin:12px 0}
+.key{border-left:4px solid var(--v);background:#eff6ff;padding:10px 14px;border-radius:0 10px 10px 0;margin:12px 0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:720px){.two{grid-template-columns:1fr} input[type=range]{width:160px}}
+.cap{font-size:.9rem;color:var(--muted);margin:4px 0 2px}
+table{border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.95rem}
+td,th{padding:4px 12px;border-bottom:1px solid var(--line);text-align:right}
+th{color:var(--muted);font-weight:600}
+details{background:var(--soft);border-radius:10px;padding:8px 14px;margin:8px 0}
+summary{cursor:pointer;font-weight:600}
+.big{font-size:1.25rem}
+.formula{font-family:"Cambria Math","Times New Roman",serif;font-size:1.3rem}
+</style>
+</head>
+<body>
+<main>
+
+<h1>Ruch, pola i nachylenia</h1>
+<p class="lead">Jak z prędkości policzyć, gdzie jesteś — i jak z położenia odczytać, jak szybko jedziesz.
+Po drodze odkryjesz dwa najważniejsze pomysły matematyki wyższej: <b>całkę</b> i <b>pochodną</b>.</p>
+
+<!-- ============ 1 ============ -->
+<section>
+<h2><span class="num">1</span>Trzy wielkości ruchu</h2>
+<p>Wyobraź sobie samochód jadący po prostej drodze. W każdej chwili <i>t</i> (czas, w sekundach) możemy zapytać o trzy rzeczy:</p>
+<ul>
+  <li><span class="x">położenie x</span> — gdzie jest samochód (w metrach od startu),</li>
+  <li><span class="v">prędkość v</span> — jak szybko zmienia się położenie (metry na sekundę, m/s),</li>
+  <li><span class="a">przyspieszenie a</span> — jak szybko zmienia się prędkość (m/s na sekundę, czyli m/s²).</li>
+</ul>
+<p>Znasz już taki rachunek: jeśli jedziesz <b>2 godziny</b> ze <b>średnią prędkością 60 km/h</b>, to przejedziesz <b>120 km</b>.</p>
+<div class="key big">droga = średnia prędkość × czas</div>
+<p>Kłopot w tym, że prędkość ciągle się zmienia — licznik w samochodzie raz pokazuje 30, raz 70. Skąd wziąć
+<i>średnią</i>? Pomysł: <b>podziel podróż na krótkie kawałki</b>. W krótkim kawałku prędkość prawie się nie zmienia,
+więc możemy udawać, że jest stała. Zobaczmy, co z tego wyjdzie.</p>
+</section>
+
+<!-- ============ 2 ============ -->
+<section>
+<h2><span class="num">2</span>Od prędkości do położenia: prostokąty</h2>
+<p>Na górnym wykresie jest <span class="v">prędkość v(t)</span>. Dzielimy czas na <b>N</b> kawałków.
+W każdym kawałku udajemy, że prędkość jest stała — to jest jeden prostokąt.</p>
+
+<div class="controls">
+  <label>Ruch: <select id="s2preset"></select></label>
+  <label>Liczba kawałków N: <input type="range" id="s2n" min="0" value="0"> <b id="s2nval" class="big">1</b></label>
+  <button class="go" id="s2play">Dziel dalej ▶</button>
+</div>
+<div class="controls">
+  <span>Prędkość w kawałku bierzemy z:</span>
+  <label><input type="radio" name="s2rule" value="L" checked> początku</label>
+  <label><input type="radio" name="s2rule" value="M"> środka</label>
+  <label><input type="radio" name="s2rule" value="R"> końca kawałka</label>
+  <label><input type="checkbox" id="s2avg"> pokaż prostokąt średniej</label>
+</div>
+
+<div class="cap">Prędkość v(t) — niebieskie prostokąty to „udawana” stała prędkość w każdym kawałku</div>
+<canvas id="c2v" class="plot"></canvas>
+<div class="read" id="s2read"></div>
+
+<div class="cap">Położenie x(t) — <span class="x">zielona linia</span>: prawdziwe położenie, <b>czarna łamana</b>: to, co wychodzi z prostokątów</div>
+<canvas id="c2x" class="plot mid"></canvas>
+<p class="cap">W każdym kawałku jedziemy ze stałą prędkością, więc na wykresie położenia jest to odcinek prostej.
+Im więcej kawałków, tym łamana lepiej przylega do prawdziwej krzywej.</p>
+
+<h3>Dlaczego to jest pole pod wykresem?</h3>
+<p>Policz to dokładnie tak, jak w szkole: średnia z N prędkości to ich suma podzielona przez N.
+Całkowity czas to T, a jeden kawałek trwa Δt = T / N. Wtedy:</p>
+<div class="key formula">
+droga ≈ średnia × T = <span style="white-space:nowrap">(v₁ + v₂ + … + v<sub>N</sub>) / N × T</span>
+= v₁·Δt + v₂·Δt + … + v<sub>N</sub>·Δt
+</div>
+<p>A <b>v₁·Δt</b> to przecież <b>wysokość × szerokość</b> pierwszego prostokąta, czyli jego pole!
+Więc „średnia prędkość razy czas” i „suma pól prostokątów” to <b>ta sama liczba</b>.
+Zaznacz <i>pokaż prostokąt średniej</i> — jeden pomarańczowy prostokąt ma takie samo pole jak wszystkie niebieskie razem.</p>
+<p>Gdy kawałków jest coraz więcej, prostokąty coraz dokładniej wypełniają obszar pod krzywą.
+W granicy (N → nieskończoność) dostajemy <b>dokładnie pole pod wykresem prędkości</b>. To pole ma swoją nazwę: <b>całka</b>.</p>
+
+<div class="tip">Zobacz, jak wynik zbliża się do prawdziwej drogi, gdy N rośnie (dla wybranego ruchu i sposobu brania prędkości):</div>
+<table id="s2table"></table>
+<p class="cap">Spróbuj „Rozpędzanie się”: branie prędkości z początku kawałka zawsze daje za mało (prostokąty są pod krzywą),
+a z końca — za dużo. Ale gdy N rośnie, oba sposoby dochodzą do tej samej liczby.
+Przy „Piłce rzuconej do góry” prędkość robi się ujemna (piłka spada) — fioletowe prostokąty liczą się <b>na minus</b>.</p>
+</section>
+
+<!-- ============ 3 ============ -->
+<section>
+<h2><span class="num">3</span>Od położenia do prędkości: nachylenie</h2>
+<p>Teraz odwrotnie. Znamy <span class="x">położenie x(t)</span> i pytamy: jak szybko samochód jedzie <b>dokładnie w chwili t₀</b>?
+Weźmy dwa punkty na wykresie: <b>P</b> w chwili t₀ i <b>Q</b> trochę później, w chwili t₀ + Δt.
+Między nimi samochód przejechał Δx, więc jego <span class="avg">średnia prędkość</span> na tym odcinku to</p>
+<div class="key formula">średnia prędkość = Δx / Δt</div>
+<p>A to jest właśnie <b>nachylenie</b> (stromość) prostej przechodzącej przez P i Q: o ile idzie w górę na każdą sekundę w prawo.
+Zmniejszaj Δt i patrz, co się dzieje. Punkt P możesz też przeciągać myszką po wykresie.</p>
+
+<div class="controls">
+  <label>Ruch: <select id="s3preset"></select></label>
+  <label>chwila t₀: <input type="range" id="s3t" min="0" max="1000" value="300"></label>
+  <label>Δt: <input type="range" id="s3h" min="0" max="1000" value="0"> <b id="s3hval"></b></label>
+  <button class="go" id="s3play">Zmniejszaj Δt ▶</button>
+  <label><input type="checkbox" id="s3tan"> pokaż styczną</label>
+</div>
+
+<div class="two">
+  <div>
+    <div class="cap">Położenie x(t) i <span class="avg">sieczna</span> przez P i Q</div>
+    <canvas id="c3x" class="plot"></canvas>
+  </div>
+  <div>
+    <div class="cap">Lupa: to samo miejsce, powiększone tak, że P i Q zawsze są dobrze widoczne</div>
+    <canvas id="c3z" class="plot"></canvas>
+  </div>
+</div>
+<div class="read" id="s3read"></div>
+<div class="cap">Prędkość v(t): <span class="avg">pomarańczowa kreska</span> = średnia prędkość od t₀ do t₀+Δt; niebieska kropka = prawdziwa prędkość w chwili t₀</div>
+<canvas id="c3v" class="plot small"></canvas>
+
+<p>Co widać w lupie? Gdy Δt robi się bardzo małe, <b>krzywa w powiększeniu wygląda jak prosta</b>, a sieczna kładzie się na niej.
+Ta graniczna prosta nazywa się <b>styczną</b>, a jej nachylenie to <b>prędkość chwilowa</b> — to, co pokazuje licznik w samochodzie.
+Nachylenie wykresu w punkcie ma swoją nazwę: <b>pochodna</b>.</p>
+<div class="tip">Zwróć uwagę na dolny wykres: pole niebieskiego paska pod v(t) między t₀ a t₀+Δt to dokładnie Δx — znowu pole pod prędkością!
+Pochodna i całka są ze sobą powiązane: jedna „rozbiera” to, co druga „składa”.</div>
+</section>
+
+<!-- ============ 4 ============ -->
+<section>
+<h2><span class="num">4</span>Cały łańcuch: przyspieszenie → prędkość → położenie</h2>
+<p>Z przyspieszeniem jest dokładnie tak samo, tylko piętro niżej:</p>
+<ul>
+  <li><b>pole pod wykresem <span class="a">a(t)</span></b> = o ile zmieniła się <span class="v">prędkość</span>,</li>
+  <li><b>pole pod wykresem <span class="v">v(t)</span></b> = o ile zmieniło się <span class="x">położenie</span>,</li>
+  <li>i odwrotnie: <b>nachylenie</b> wykresu x(t) to v, a nachylenie wykresu v(t) to a.</li>
+</ul>
+<p>Uruchom animację. Kropki na drodze to „zdjęcia” samochodu co sekundę — im dalej od siebie, tym szybciej jechał.
+W trybie <i>Własne</i> możesz <b>narysować przyspieszenie myszką</b> na górnym wykresie i zobaczyć, jak pojedzie samochód.</p>
+
+<div class="controls">
+  <label>Ruch: <select id="s4preset"></select></label>
+  <label>prędkość startowa v₀: <input type="range" id="s4v0" min="-6" max="6" step="0.5" value="0"> <b id="s4v0val"></b></label>
+</div>
+<div class="controls">
+  <button class="go" id="s4play">Start ▶</button>
+  <label>czas t: <input type="range" id="s4t" min="0" max="1000" value="0" style="width:320px"></label>
+</div>
+
+<canvas id="c4track" class="track"></canvas>
+<div class="read" id="s4read"></div>
+<div class="cap" id="s4acap">Przyspieszenie a(t) — zamalowane pole = zmiana prędkości</div>
+<canvas id="c4a" class="plot small"></canvas>
+<div class="cap">Prędkość v(t) — zamalowane pole = zmiana położenia; czarna kreska: nachylenie = a(t)</div>
+<canvas id="c4v" class="plot small"></canvas>
+<div class="cap">Położenie x(t) — czarna kreska: nachylenie = v(t)</div>
+<canvas id="c4x" class="plot small"></canvas>
+<p class="cap">Gdzie wykres prędkości przechodzi przez zero, wykres położenia ma „szczyt” albo „dołek” — samochód na moment staje i zawraca.</p>
+</section>
+
+<!-- ============ 5 ============ -->
+<section>
+<h2><span class="num">5</span>Podsumowanie i trochę oznaczeń</h2>
+<div class="two">
+<div class="key">
+<b>Całka = pole pod wykresem</b><br>
+Dzielimy na malutkie kawałki, sumujemy „wysokość × szerokość”.<br>
+<span class="formula">x(T) − x(0) = ∫₀<sup>T</sup> v(t) dt</span><br>
+Znak <b>∫</b> to wyciągnięta litera <b>S</b> — od słowa <i>suma</i>.
+<b>dt</b> to nieskończenie malutkie Δt.
+</div>
+<div class="key">
+<b>Pochodna = nachylenie wykresu</b><br>
+Dzielimy zmianę przez czas, w którym zaszła, i zmniejszamy ten czas do zera.<br>
+<span class="formula">v = dx / dt</span>, &nbsp; <span class="formula">a = dv / dt</span><br>
+<b>Δ</b> (delta) znaczy „zmiana”, a <b>d</b> to Δ, które jest nieskończenie malutkie.
+</div>
+</div>
+<p>Całka i pochodna to działania <b>odwrotne</b> — tak jak mnożenie i dzielenie. Z prędkości całką dostajesz położenie,
+a z położenia pochodną wracasz do prędkości.</p>
+
+<h3>Sprawdź się</h3>
+<details><summary>1. Samochód jedzie 4 s z prędkością 5 m/s, a potem 6 s z prędkością 10 m/s. Jaką drogę przejechał? Jaka była średnia prędkość?</summary>
+<p>Dwa prostokąty: 4·5 = 20 m i 6·10 = 60 m, razem <b>80 m</b>. Średnia: 80 m / 10 s = <b>8 m/s</b> — a nie 7,5 m/s!
+Dłużej jechał szybciej, więc szybsza jazda „waży” więcej.</p></details>
+<details><summary>2. Wykres prędkości to prosta od 0 do 10 m/s w ciągu 5 s. Jaką drogę przejechał samochód?</summary>
+<p>Pole pod wykresem to trójkąt: 5 · 10 / 2 = <b>25 m</b>. Albo: średnia prędkość to 5 m/s, razy 5 s = 25 m.</p></details>
+<details><summary>3. Na wykresie położenia x(t) jest pozioma kreska. Co robi samochód?</summary>
+<p>Stoi. Nachylenie poziomej kreski to zero, więc prędkość wynosi <b>0</b>.</p></details>
+<details><summary>4. Prędkość jest ujemna. Co to znaczy dla pola pod wykresem i dla położenia?</summary>
+<p>Samochód jedzie do tyłu. Pole pod osią liczymy <b>na minus</b>, więc położenie maleje.</p></details>
+<details><summary>5. W którym miejscu wykresu wysokości piłki rzuconej w górę nachylenie jest równe zero?</summary>
+<p>Na samym szczycie. Piłka na ułamek sekundy się zatrzymuje (v = 0), a potem zaczyna spadać.
+Ale przyspieszenie wtedy wcale nie jest zerem — grawitacja działa cały czas!</p></details>
+</section>
+
+</main>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+
+// ---------- helpers ----------
+function fmt(v, d = 2) {
+  if (!isFinite(v)) return '—';
+  let s = v.toFixed(d);
+  if (/^-0(\.0*)?$/.test(s)) s = s.slice(1);
+  return s.replace('.', ',');
+}
+function niceStep(range, n) {
+  const raw = range / n, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p;
+  return (m < 1.5 ? 1 : m < 3 ? 2 : m < 7 ? 5 : 10) * p;
+}
+function fmtTick(v, step) { return fmt(v, Math.max(0, -Math.floor(Math.log10(step) + 1e-9))); }
+function rangeOf(fns, a, b, zero = true) {
+  let lo = zero ? 0 : Infinity, hi = zero ? 0 : -Infinity;
+  for (const f of fns) for (let i = 0; i <= 300; i++) {
+    const y = f(a + (b - a) * i / 300); if (y < lo) lo = y; if (y > hi) hi = y;
+  }
+  if (hi - lo < 1e-9) { lo -= 1; hi += 1; }
+  const pad = (hi - lo) * 0.08;
+  return [lo - (lo < 0 || !zero ? pad : 0), hi + pad];
+}
+function rangeArr(arr, zero = true) {
+  let lo = zero ? 0 : Infinity, hi = zero ? 0 : -Infinity;
+  for (const y of arr) { if (y < lo) lo = y; if (y > hi) hi = y; }
+  if (hi - lo < 1e-9) { lo -= 1; hi += 1; }
+  const pad = (hi - lo) * 0.1;
+  return [lo - (lo < 0 ? pad : 0), hi + pad];
+}
+
+class Plot {
+  constructor(canvas, o = {}) {
+    this.c = canvas; this.ctx = canvas.getContext('2d');
+    this.ml = o.ml ?? 52; this.mr = o.mr ?? 14; this.mt = o.mt ?? 12; this.mb = o.mb ?? 30;
+    this.xl = o.xl || ''; this.yl = o.yl || ''; this.ticks = o.ticks ?? true;
+    this.set(0, 1, 0, 1);
+  }
+  set(xmin, xmax, ymin, ymax) { this.xmin = xmin; this.xmax = xmax; this.ymin = ymin; this.ymax = ymax; }
+  begin() {
+    const r = this.c.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+    this.W = r.width; this.H = r.height;
+    const w = Math.round(r.width * d), h = Math.round(r.height * d);
+    if (this.c.width !== w || this.c.height !== h) { this.c.width = w; this.c.height = h; }
+    this.ctx.setTransform(d, 0, 0, d, 0, 0);
+    this.ctx.clearRect(0, 0, this.W, this.H);
+  }
+  get pw() { return this.W - this.ml - this.mr; }
+  get ph() { return this.H - this.mt - this.mb; }
+  X(t) { return this.ml + (t - this.xmin) / (this.xmax - this.xmin) * this.pw; }
+  Y(y) { return this.mt + (this.ymax - y) / (this.ymax - this.ymin) * this.ph; }
+  Tinv(px) { return this.xmin + (px - this.ml) / this.pw * (this.xmax - this.xmin); }
+  Vinv(py) { return this.ymax - (py - this.mt) / this.ph * (this.ymax - this.ymin); }
+  axes() {
+    const g = this.ctx, x0 = this.ml, x1 = this.W - this.mr, y0 = this.mt, y1 = this.H - this.mb;
+    g.font = '12px system-ui'; g.lineWidth = 1;
+    const sx = niceStep(this.xmax - this.xmin, Math.max(3, this.pw / 80));
+    const sy = niceStep(this.ymax - this.ymin, Math.max(3, this.ph / 42));
+    g.strokeStyle = '#eceef2'; g.fillStyle = '#6b7280';
+    g.textAlign = 'center'; g.textBaseline = 'top';
+    for (let t = Math.ceil(this.xmin / sx) * sx; t <= this.xmax + 1e-9; t += sx) {
+      const px = this.X(t); g.beginPath(); g.moveTo(px, y0); g.lineTo(px, y1); g.stroke();
+      if (this.ticks) g.fillText(fmtTick(t, sx), px, y1 + 5);
+    }
+    g.textAlign = 'right'; g.textBaseline = 'middle';
+    for (let v = Math.ceil(this.ymin / sy) * sy; v <= this.ymax + 1e-9; v += sy) {
+      const py = this.Y(v); g.beginPath(); g.moveTo(x0, py); g.lineTo(x1, py); g.stroke();
+      if (this.ticks) g.fillText(fmtTick(v, sy), x0 - 6, py);
+    }
+    g.strokeStyle = '#9ca3af'; g.lineWidth = 1.3;
+    const zy = (this.ymin <= 0 && this.ymax >= 0) ? this.Y(0) : y1;
+    g.beginPath(); g.moveTo(x0, zy); g.lineTo(x1, zy); g.moveTo(x0, y0); g.lineTo(x0, y1); g.stroke();
+  }
+  names() {
+    const g = this.ctx; g.font = '600 12px system-ui'; g.fillStyle = '#374151';
+    g.textBaseline = 'bottom'; g.textAlign = 'right';
+    this.halo(this.xl, this.W - this.mr - 4, this.H - this.mb - 4);
+    g.textBaseline = 'top'; g.textAlign = 'left';
+    this.halo(this.yl, this.ml + 6, this.mt + 3);
+  }
+  halo(text, px, py) {
+    const g = this.ctx; g.save(); g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 4; g.lineJoin = 'round';
+    g.strokeText(text, px, py); g.restore(); g.fillText(text, px, py);
+  }
+  clip() { const g = this.ctx; g.save(); g.beginPath(); g.rect(this.ml, this.mt, this.pw, this.ph); g.clip(); }
+  unclip() { this.ctx.restore(); }
+  fn(f, color, lw = 2.5, dash = null, a = this.xmin, b = this.xmax, n = 500) {
+    const pts = []; for (let i = 0; i <= n; i++) { const t = a + (b - a) * i / n; pts.push([t, f(t)]); }
+    this.path(pts, color, lw, dash);
+  }
+  path(pts, color, lw = 2, dash = null) {
+    const g = this.ctx; g.save(); g.strokeStyle = color; g.lineWidth = lw; g.lineJoin = 'round';
+    if (dash) g.setLineDash(dash);
+    g.beginPath(); pts.forEach(([t, y], i) => i ? g.lineTo(this.X(t), this.Y(y)) : g.moveTo(this.X(t), this.Y(y)));
+    g.stroke(); g.restore();
+  }
+  dot(t, y, color, r = 5) {
+    const g = this.ctx; g.beginPath(); g.arc(this.X(t), this.Y(y), r, 0, 7);
+    g.fillStyle = color; g.fill(); g.lineWidth = 1.5; g.strokeStyle = '#fff'; g.stroke();
+  }
+  label(text, t, y, color, align = 'left', dx = 7, dy = -7) {
+    const g = this.ctx; g.font = '600 13px system-ui'; g.fillStyle = color; g.textAlign = align; g.textBaseline = 'bottom';
+    this.halo(text, this.X(t) + dx, this.Y(y) + dy);
+  }
+  vline(t, color = '#111827') {
+    const g = this.ctx; g.save(); g.strokeStyle = color; g.setLineDash([4, 4]); g.lineWidth = 1;
+    g.beginPath(); g.moveTo(this.X(t), this.mt); g.lineTo(this.X(t), this.H - this.mb); g.stroke(); g.restore();
+  }
+}
+
+// ---------- motions for sections 2 & 3 ----------
+const MOTIONS = {
+  stala:  { name: 'Stała prędkość', T: 10, v: t => 3, x: t => 3 * t },
+  rozped: { name: 'Rozpędzanie się', T: 10, v: t => 0.8 * t, x: t => 0.4 * t * t },
+  ham:    { name: 'Hamowanie', T: 10, v: t => 8 - 0.8 * t, x: t => 8 * t - 0.4 * t * t },
+  miasto: { name: 'Jazda po mieście (raz szybciej, raz wolniej)', T: 10, v: t => 4 + 3 * Math.sin(0.8 * t), x: t => 4 * t + 3.75 * (1 - Math.cos(0.8 * t)) },
+  pilka:  { name: 'Piłka rzucona do góry (x = wysokość)', T: 2.4, v: t => 12 - 10 * t, x: t => 12 * t - 5 * t * t },
+};
+function fillSelect(sel, obj, value) {
+  for (const [k, o] of Object.entries(obj)) { const op = document.createElement('option'); op.value = k; op.textContent = o.name; sel.appendChild(op); }
+  sel.value = value;
+}
+
+// =====================================================================
+// Section 2: rectangles
+// =====================================================================
+const NVALS = [1, 2, 3, 4, 5, 6, 8, 10, 12, 16, 20, 25, 32, 40, 50, 64, 80, 100, 150, 200, 300, 500];
+const s2 = { preset: 'rozped', ni: 0, rule: 'L', avg: false, timer: null };
+const p2v = new Plot($('c2v'), { xl: 't [s]', yl: 'v [m/s]' });
+const p2x = new Plot($('c2x'), { xl: 't [s]', yl: 'x [m]' });
+$('s2n').max = NVALS.length - 1;
+
+function rects(P, N, rule) {
+  const dt = P.T / N, hs = [], ts = [];
+  for (let i = 0; i < N; i++) {
+    const t = i * dt + (rule === 'L' ? 0 : rule === 'M' ? dt / 2 : dt);
+    ts.push(t); hs.push(P.v(t));
+  }
+  let s = 0; for (const h of hs) s += h;
+  return { dt, hs, ts, sum: s * dt, mean: s / N };
+}
+
+function draw2() {
+  const P = MOTIONS[s2.preset], T = P.T, N = NVALS[s2.ni], R = rects(P, N, s2.rule);
+  $('s2nval').textContent = N;
+
+  // velocity plot
+  const [lo, hi] = rangeOf([P.v], 0, T);
+  p2v.set(0, T, lo, hi); p2v.begin(); p2v.axes(); p2v.clip();
+  const g = p2v.ctx, y0 = p2v.Y(0);
+  for (let i = 0; i < N; i++) {
+    const x0 = p2v.X(i * R.dt), x1 = p2v.X((i + 1) * R.dt), y1 = p2v.Y(R.hs[i]);
+    const pos = R.hs[i] >= 0;
+    g.fillStyle = pos ? 'rgba(37,99,235,.26)' : 'rgba(147,51,234,.28)';
+    g.fillRect(x0, Math.min(y0, y1), x1 - x0, Math.abs(y1 - y0));
+    if (N <= 100) { g.strokeStyle = pos ? 'rgba(30,64,175,.75)' : 'rgba(107,33,168,.75)'; g.lineWidth = 1; g.strokeRect(x0, Math.min(y0, y1), x1 - x0, Math.abs(y1 - y0)); }
+  }
+  if (s2.avg) {
+    const ya = p2v.Y(R.mean);
+    g.fillStyle = 'rgba(217,119,6,.20)'; g.fillRect(p2v.X(0), Math.min(y0, ya), p2v.X(T) - p2v.X(0), Math.abs(ya - y0));
+    p2v.path([[0, R.mean], [T, R.mean]], '#d97706', 2.5, [8, 5]);
+  }
+  p2v.fn(P.v, '#1d4ed8', 2.8);
+  if (N <= 40) for (let i = 0; i < N; i++) p2v.dot(R.ts[i], R.hs[i], '#1e3a8a', 4);
+  if (s2.avg) p2v.label('średnia = ' + fmt(R.mean) + ' m/s', T, R.mean, '#b45309', 'right', -6, -6);
+  p2v.unclip(); p2v.names();
+
+  // position plot
+  const pts = [[0, P.x(0)]]; let acc = P.x(0);
+  for (let i = 0; i < N; i++) { acc += R.hs[i] * R.dt; pts.push([(i + 1) * R.dt, acc]); }
+  const ys = pts.map(p => p[1]); for (let i = 0; i <= 200; i++) ys.push(P.x(T * i / 200));
+  const [xl, xh] = rangeArr(ys);
+  p2x.set(0, T, xl, xh); p2x.begin(); p2x.axes(); p2x.clip();
+  p2x.fn(P.x, '#059669', 3);
+  p2x.path(pts, '#111827', 1.8);
+  if (N <= 40) pts.forEach(([t, y]) => p2x.dot(t, y, '#111827', 3));
+  p2x.unclip(); p2x.names();
+
+  // readout
+  const exact = P.x(T) - P.x(0), where = { L: 'początku', M: 'środka', R: 'końca' }[s2.rule];
+  let h = `Dzielimy ${fmt(T, 1)} s na <b>${N}</b> ${N === 1 ? 'kawałek' : (N % 10 >= 2 && N % 10 <= 4 && (N % 100 < 10 || N % 100 >= 20)) ? 'kawałki' : 'kawałków'} po <b>Δt = ${fmt(R.dt, 3)} s</b>. Prędkość bierzemy z ${where} każdego kawałka.<br>`;
+  if (N <= 8) {
+    h += 'Prędkości: ' + R.hs.map((v, i) => `v<sub>${i + 1}</sub> = ${fmt(v)}`).join(', ') + ' m/s<br>';
+    h += `<span class="avg">Średnia</span> = (${R.hs.map(v => fmt(v)).join(' + ')}) / ${N} = <b>${fmt(R.mean)} m/s</b><br>`;
+    h += `Droga ≈ średnia × czas = ${fmt(R.mean)} × ${fmt(T, 1)} = <b>${fmt(R.sum)} m</b><br>`;
+    h += `Suma pól prostokątów = ${R.hs.map(v => fmt(v) + '·' + fmt(R.dt, 3)).join(' + ')} = <b>${fmt(R.sum)} m</b> — to samo!<br>`;
+  } else {
+    h += `<span class="avg">Średnia</span> z ${N} prędkości = <b>${fmt(R.mean, 3)} m/s</b> → droga ≈ ${fmt(R.mean, 3)} × ${fmt(T, 1)} = <b>${fmt(R.sum, 3)} m</b> = suma pól ${N} prostokątów.<br>`;
+  }
+  const err = R.sum - exact;
+  h += `Dokładnie (pole pod krzywą): <b class="x">${fmt(exact, 3)} m</b>. Pomyłka: <b>${fmt(err, 3)} m</b>` +
+       (Math.abs(exact) > 1e-9 ? ` (${fmt(Math.abs(err / exact) * 100, 2)}%)` : '') + '.';
+  $('s2read').innerHTML = h;
+
+  // convergence table
+  let tb = '<tr><th>N kawałków</th><th>suma prostokątów [m]</th><th>pomyłka [m]</th></tr>';
+  for (const n of [1, 2, 4, 10, 100, 1000, 10000]) {
+    const r = rects(P, n, s2.rule);
+    tb += `<tr><td>${n}</td><td>${fmt(r.sum, 4)}</td><td>${fmt(r.sum - exact, 4)}</td></tr>`;
+  }
+  tb += `<tr><td><b>∞</b></td><td><b>${fmt(exact, 4)}</b></td><td>0</td></tr>`;
+  $('s2table').innerHTML = tb;
+}
+
+fillSelect($('s2preset'), MOTIONS, s2.preset);
+$('s2preset').onchange = e => { s2.preset = e.target.value; draw2(); };
+$('s2n').oninput = e => { s2.ni = +e.target.value; draw2(); };
+document.querySelectorAll('input[name=s2rule]').forEach(r => r.onchange = e => { s2.rule = e.target.value; draw2(); });
+$('s2avg').onchange = e => { s2.avg = e.target.checked; draw2(); };
+$('s2play').onclick = () => {
+  if (s2.timer) { clearInterval(s2.timer); s2.timer = null; $('s2play').textContent = 'Dziel dalej ▶'; return; }
+  if (s2.ni >= NVALS.length - 1) s2.ni = 0;
+  $('s2play').textContent = 'Stop ■';
+  const step = () => {
+    $('s2n').value = s2.ni; draw2();
+    if (s2.ni >= NVALS.length - 1) { clearInterval(s2.timer); s2.timer = null; $('s2play').textContent = 'Dziel dalej ▶'; return; }
+    s2.ni++;
+  };
+  step(); s2.timer = setInterval(step, 650);
+};
+
+// =====================================================================
+// Section 3: secant -> tangent
+// =====================================================================
+const s3 = { preset: 'miasto', tf: 0.3, s: 0, tan: false, timer: null };
+const p3x = new Plot($('c3x'), { xl: 't [s]', yl: 'x [m]' });
+const p3z = new Plot($('c3z'), { ml: 12, mb: 12, ticks: false });
+const p3v = new Plot($('c3v'), { xl: 't [s]', yl: 'v [m/s]' });
+
+function h3() { const T = MOTIONS[s3.preset].T, hmax = T / 3, hmin = T / 20000; return hmax * Math.pow(hmin / hmax, s3.s / 1000); }
+
+function draw3() {
+  const P = MOTIONS[s3.preset], T = P.T, h = h3(), t0 = s3.tf * T * 0.95, t1 = t0 + h;
+  const x0 = P.x(t0), x1 = P.x(t1), m = (x1 - x0) / h, vt = P.v(t0);
+  const tmax = Math.max(T, t1);
+  const sec = t => x0 + m * (t - t0), tng = t => x0 + vt * (t - t0);
+  $('s3hval').textContent = fmt(h, h < 0.01 ? 4 : 3) + ' s';
+
+  // main x plot
+  const [lo, hi] = rangeOf([P.x], 0, tmax);
+  p3x.set(0, tmax, lo, hi); p3x.begin(); p3x.axes(); p3x.clip();
+  p3x.fn(P.x, '#059669', 3);
+  if (s3.tan) p3x.fn(tng, '#6b7280', 1.5, [6, 5]);
+  p3x.fn(sec, '#d97706', 2.2, null, 0, tmax, 2);
+  p3x.path([[t0, x0], [t1, x0], [t1, x1]], '#111827', 1.2, [3, 3]);
+  if (p3x.X(t1) - p3x.X(t0) > 28) {
+    p3x.label('Δt', (t0 + t1) / 2, x0, '#111827', 'center', 0, x1 >= x0 ? 18 : -4);
+    if (Math.abs(p3x.Y(x1) - p3x.Y(x0)) > 22) p3x.label('Δx', t1, (x0 + x1) / 2, '#111827', 'left', 5, 8);
+  }
+  p3x.dot(t0, x0, '#111827', 5.5); p3x.dot(t1, x1, '#d97706', 5.5);
+  p3x.label('P', t0, x0, '#111827', 'right', -8, -6);
+  p3x.label('Q', t1, x1, '#b45309', 'left', 8, -6);
+  p3x.unclip(); p3x.names();
+
+  // zoom
+  p3z.begin();
+  const tw = 3 * h, tc = t0 + h / 2, yc = (x0 + x1) / 2;
+  const sxp = p3x.pw / (p3x.xmax - p3x.xmin), syp = p3x.ph / (p3x.ymax - p3x.ymin);
+  const sxz = p3z.pw / tw, syz = sxz * syp / sxp, yh = p3z.ph / (2 * syz);
+  p3z.set(tc - tw / 2, tc + tw / 2, yc - yh, yc + yh);
+  p3z.axes(); p3z.clip();
+  p3z.fn(P.x, '#059669', 3.5);
+  if (s3.tan) p3z.fn(tng, '#6b7280', 1.5, [6, 5]);
+  p3z.fn(sec, '#d97706', 2.2, null, p3z.xmin, p3z.xmax, 2);
+  p3z.dot(t0, x0, '#111827', 6); p3z.dot(t1, x1, '#d97706', 6);
+  p3z.label('P', t0, x0, '#111827', 'right', -8, -6);
+  p3z.label('Q', t1, x1, '#b45309', 'left', 8, -6);
+  p3z.unclip();
+  const g = p3z.ctx; g.font = '600 13px system-ui'; g.fillStyle = '#374151'; g.textAlign = 'right'; g.textBaseline = 'top';
+  p3z.halo('powiększenie ×' + fmt(T / tw, 0), p3z.W - p3z.mr - 6, p3z.mt + 4);
+
+  // v plot
+  const [vl, vh] = rangeOf([P.v, () => m], 0, tmax);
+  p3v.set(0, tmax, vl, vh); p3v.begin(); p3v.axes(); p3v.clip();
+  const gv = p3v.ctx; gv.beginPath(); gv.moveTo(p3v.X(t0), p3v.Y(0));
+  for (let i = 0; i <= 60; i++) { const t = t0 + h * i / 60; gv.lineTo(p3v.X(t), p3v.Y(P.v(t))); }
+  gv.lineTo(p3v.X(t1), p3v.Y(0)); gv.closePath(); gv.fillStyle = 'rgba(37,99,235,.25)'; gv.fill();
+  p3v.fn(P.v, '#1d4ed8', 2.5);
+  p3v.path([[t0, m], [t1, m]], '#d97706', 3.5);
+  p3v.dot(t0, vt, '#1d4ed8', 5.5);
+  p3v.unclip(); p3v.names();
+
+  $('s3read').innerHTML =
+    `t₀ = ${fmt(t0)} s, &nbsp; Δt = ${fmt(h, 4)} s, &nbsp; Δx = x(t₀+Δt) − x(t₀) = ${fmt(x1, 4)} − ${fmt(x0, 4)} = ${fmt(x1 - x0, 4)} m<br>` +
+    `<span class="avg">Średnia prędkość = Δx / Δt = ${fmt(m, 4)} m/s</span> &nbsp; (nachylenie siecznej PQ)<br>` +
+    `<span class="v">Prędkość dokładnie w chwili t₀: v(t₀) = ${fmt(vt, 4)} m/s</span> &nbsp; (nachylenie stycznej) &nbsp; — różnica: ${fmt(m - vt, 4)} m/s`;
+}
+
+fillSelect($('s3preset'), MOTIONS, s3.preset);
+$('s3preset').onchange = e => { s3.preset = e.target.value; draw3(); };
+$('s3t').oninput = e => { s3.tf = e.target.value / 1000; draw3(); };
+$('s3h').oninput = e => { s3.s = +e.target.value; draw3(); };
+$('s3tan').onchange = e => { s3.tan = e.target.checked; draw3(); };
+$('s3play').onclick = () => {
+  if (s3.timer) { cancelAnimationFrame(s3.timer); s3.timer = null; $('s3play').textContent = 'Zmniejszaj Δt ▶'; return; }
+  if (s3.s >= 1000) s3.s = 0;
+  $('s3play').textContent = 'Stop ■';
+  let last = performance.now();
+  const step = now => {
+    s3.s = Math.min(1000, s3.s + (now - last) * 0.12); last = now;
+    $('s3h').value = s3.s; draw3();
+    if (s3.s < 1000) s3.timer = requestAnimationFrame(step);
+    else { s3.timer = null; $('s3play').textContent = 'Zmniejszaj Δt ▶'; }
+  };
+  s3.timer = requestAnimationFrame(step);
+};
+function dragT0(e) {
+  if (e.type !== 'pointerdown' && !(e.buttons & 1)) return;
+  const r = p3x.c.getBoundingClientRect(), T = MOTIONS[s3.preset].T;
+  const t = p3x.Tinv(e.clientX - r.left);
+  s3.tf = Math.max(0, Math.min(1, t / (T * 0.95)));
+  $('s3t').value = s3.tf * 1000; draw3();
+}
+p3x.c.addEventListener('pointerdown', e => { p3x.c.setPointerCapture(e.pointerId); dragT0(e); });
+p3x.c.addEventListener('pointermove', dragT0);
+
+// =====================================================================
+// Section 4: chain a -> v -> x
+// =====================================================================
+const NB = 20;
+const bars = [2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, -2, -2, -2, -2, -2, -2];
+const ACCS = {
+  start:    { name: 'Ruszanie, jazda, hamowanie', T: 10, v0: 0, a: t => t < 3 ? 2 : t < 7 ? 0 : -2 },
+  stale:    { name: 'Stałe przyspieszenie', T: 10, v0: 0, a: t => 1 },
+  zero:     { name: 'Bez przyspieszenia (stała prędkość)', T: 10, v0: 3, a: t => 0 },
+  gorka:    { name: 'Wózek wepchnięty pod górkę (wraca)', T: 10, v0: 6, a: t => -1.2 },
+  sprezyna: { name: 'Ciężarek na sprężynie (tam i z powrotem)', T: 4 * Math.PI, v0: 0, a: t => 2 * Math.cos(t) },
+  wlasne:   { name: 'Własne — narysuj przyspieszenie myszką', T: 10, v0: 0, a: t => bars[Math.min(NB - 1, Math.floor(t / 10 * NB))] },
+};
+const s4 = { preset: 'start', v0: 0, t: 0, playing: false, raf: null, C: null };
+const p4a = new Plot($('c4a'), { xl: 't [s]', yl: 'a [m/s²]' });
+const p4v = new Plot($('c4v'), { xl: 't [s]', yl: 'v [m/s]' });
+const p4x = new Plot($('c4x'), { xl: 't [s]', yl: 'x [m]' });
+const trackC = $('c4track');
+
+function compute4() {
+  const P = ACCS[s4.preset], T = P.T, n = 2000, dt = T / n;
+  const ts = [], a = [], v = [], x = [];
+  for (let i = 0; i <= n; i++) {
+    const t = i * dt; ts.push(t);
+    // sample inside step to keep jumps sharp
+    a.push(P.a(Math.min(T - 1e-9, t)));
+    if (i === 0) { v.push(s4.v0); x.push(0); }
+    else {
+      const am = P.a(t - dt / 2);
+      v.push(v[i - 1] + am * dt);
+      x.push(x[i - 1] + (v[i - 1] + v[i]) / 2 * dt);
+    }
+  }
+  const ar = s4.preset === 'wlasne' ? [-3.5, 3.5] : rangeArr(a);
+  s4.C = { T, n, dt, ts, a, v, x, ar, vr: rangeArr(v), xr: rangeArr(x) };
+}
+
+function shade(p, ts, ys, i, cp, cn) {
+  const g = p.ctx, z = p.Y(0);
+  const build = () => {
+    g.beginPath(); g.moveTo(p.X(ts[0]), z);
+    const step = Math.max(1, Math.floor(i / 600));
+    for (let k = 0; k <= i; k += step) g.lineTo(p.X(ts[k]), p.Y(ys[k]));
+    g.lineTo(p.X(ts[i]), p.Y(ys[i])); g.lineTo(p.X(ts[i]), z); g.closePath();
+  };
+  g.save(); g.beginPath(); g.rect(0, 0, p.W, z); g.clip(); build(); g.fillStyle = cp; g.fill(); g.restore();
+  g.save(); g.beginPath(); g.rect(0, z, p.W, p.H); g.clip(); build(); g.fillStyle = cn; g.fill(); g.restore();
+}
+function chainPlot(p, ys, range, color, i, slope, sc) {
+  const C = s4.C;
+  p.set(0, C.T, range[0], range[1]); p.begin(); p.axes(); p.clip();
+  if (sc) shade(p, C.ts, ys, i, sc[0], sc[1]);
+  p.path(C.ts.map((t, k) => [t, ys[k]]), color, 2.6);
+  p.vline(C.ts[i]);
+  if (slope !== null) {
+    const t = C.ts[i], y = ys[i], w = C.T * 0.09;
+    p.path([[t - w, y - slope * w], [t + w, y + slope * w]], '#111827', 2.2);
+  }
+  p.dot(C.ts[i], ys[i], color, 5.5);
+  p.unclip(); p.names();
+}
+
+function drawTrack(i) {
+  const C = s4.C, g = trackC.getContext('2d'), r = trackC.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+  const W = r.width, H = r.height;
+  if (trackC.width !== Math.round(W * d)) { trackC.width = Math.round(W * d); trackC.height = Math.round(H * d); }
+  g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
+  const [lo, hi] = [Math.min(...C.xr) , Math.max(...C.xr)];
+  const L = 40, R = W - 40, X = x => L + (x - lo) / (hi - lo) * (R - L), roadY = 78;
+  // road + ticks
+  g.strokeStyle = '#9ca3af'; g.lineWidth = 2; g.beginPath(); g.moveTo(L - 20, roadY); g.lineTo(R + 20, roadY); g.stroke();
+  const st = niceStep(hi - lo, Math.max(3, (R - L) / 70));
+  g.font = '11px system-ui'; g.fillStyle = '#6b7280'; g.textAlign = 'center'; g.textBaseline = 'top';
+  for (let x = Math.ceil(lo / st) * st; x <= hi + 1e-9; x += st) {
+    g.beginPath(); g.moveTo(X(x), roadY); g.lineTo(X(x), roadY + 5); g.stroke();
+    g.fillText(fmtTick(x, st) + ' m', X(x), roadY + 8);
+  }
+  // strobe: one ghost per second
+  const tNow = C.ts[i];
+  for (let s = 0; s <= tNow + 1e-9; s += 1) {
+    const k = Math.round(s / C.dt); g.beginPath(); g.arc(X(C.x[k]), roadY - 4, 4, 0, 7);
+    g.fillStyle = 'rgba(5,150,105,.45)'; g.fill();
+  }
+  // car
+  const cx = X(C.x[i]), cw = 36, ch = 14;
+  g.fillStyle = '#059669'; g.beginPath(); g.roundRect(cx - cw / 2, roadY - 8 - ch, cw, ch, 4); g.fill();
+  g.fillStyle = '#047857'; g.beginPath(); g.roundRect(cx - 10, roadY - 8 - ch - 9, 20, 10, 3); g.fill();
+  g.fillStyle = '#111827';
+  for (const dx of [-11, 11]) { g.beginPath(); g.arc(cx + dx, roadY - 7, 5, 0, 7); g.fill(); }
+  // arrows
+  const vmax = Math.max(...C.v.map(Math.abs), 1e-9), amax = Math.max(...C.a.map(Math.abs), 1e-9);
+  arrow(g, cx, roadY - 44, C.v[i] / vmax * 70, '#2563eb', 'v');
+  arrow(g, cx, roadY - 58, C.a[i] / amax * 50, '#ea580c', 'a');
+}
+function arrow(g, x, y, len, color, txt) {
+  g.save(); g.strokeStyle = color; g.fillStyle = color; g.lineWidth = 3;
+  if (Math.abs(len) > 3) {
+    const s = Math.sign(len);
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + len - s * 6, y); g.stroke();
+    g.beginPath(); g.moveTo(x + len, y); g.lineTo(x + len - s * 9, y - 5); g.lineTo(x + len - s * 9, y + 5); g.closePath(); g.fill();
+  }
+  g.font = '600 12px system-ui'; g.textAlign = len >= 0 ? 'right' : 'left'; g.textBaseline = 'middle';
+  g.fillText(txt, x + (len >= 0 ? -5 : 5), y);
+  g.restore();
+}
+
+function draw4() {
+  const C = s4.C, i = Math.max(0, Math.min(C.n, Math.round(s4.t / C.dt))), t = C.ts[i];
+  chainPlot(p4a, C.a, C.ar, '#ea580c', i, null, ['rgba(234,88,12,.25)', 'rgba(147,51,234,.25)']);
+  if (s4.preset === 'wlasne') { // show bar edges
+    const g = p4a.ctx; p4a.clip(); g.strokeStyle = 'rgba(234,88,12,.35)'; g.lineWidth = 1;
+    for (let k = 0; k < NB; k++) { const x0 = p4a.X(k * C.T / NB), x1 = p4a.X((k + 1) * C.T / NB), y0 = p4a.Y(0), y1 = p4a.Y(bars[k]); g.strokeRect(x0, Math.min(y0, y1), x1 - x0, Math.abs(y1 - y0)); }
+    p4a.unclip();
+  }
+  chainPlot(p4v, C.v, C.vr, '#2563eb', i, C.a[i], ['rgba(37,99,235,.22)', 'rgba(147,51,234,.25)']);
+  chainPlot(p4x, C.x, C.xr, '#059669', i, C.v[i], null);
+  drawTrack(i);
+  $('s4read').innerHTML =
+    `t = <b>${fmt(t, 2)} s</b> &nbsp; | &nbsp; <span class="a">a = ${fmt(C.a[i])} m/s²</span><br>` +
+    `<span class="v">v(t)</span> = v₀ + (pole pod a od 0 do t) = ${fmt(s4.v0, 1)} ${C.v[i] - s4.v0 < 0 ? '−' : '+'} ${fmt(Math.abs(C.v[i] - s4.v0))} = <span class="v">${fmt(C.v[i])} m/s</span><br>` +
+    `<span class="x">x(t)</span> = x₀ + (pole pod v od 0 do t) = 0 ${C.x[i] < 0 ? '−' : '+'} ${fmt(Math.abs(C.x[i]))} = <span class="x">${fmt(C.x[i])} m</span><br>` +
+    `<span style="color:#6b7280">Nachylenie wykresu v w tej chwili = ${fmt(C.a[i])} = a; nachylenie wykresu x = ${fmt(C.v[i])} = v.</span>`;
+  $('s4t').value = t / C.T * 1000;
+}
+
+fillSelect($('s4preset'), ACCS, s4.preset);
+function setPreset4(k) {
+  s4.preset = k; s4.v0 = ACCS[k].v0; $('s4v0').value = s4.v0; $('s4v0val').textContent = fmt(s4.v0, 1) + ' m/s';
+  $('s4acap').innerHTML = k === 'wlasne'
+    ? 'Przyspieszenie a(t) — <b>rysuj tu myszką (przeciągaj)!</b> Zamalowane pole = zmiana prędkości'
+    : 'Przyspieszenie a(t) — zamalowane pole = zmiana prędkości';
+  s4.t = Math.min(s4.t, ACCS[k].T); compute4(); draw4();
+}
+$('s4preset').onchange = e => setPreset4(e.target.value);
+$('s4v0').oninput = e => { s4.v0 = +e.target.value; $('s4v0val').textContent = fmt(s4.v0, 1) + ' m/s'; compute4(); draw4(); };
+$('s4t').oninput = e => { s4.t = e.target.value / 1000 * s4.C.T; draw4(); };
+$('s4play').onclick = () => {
+  if (s4.playing) { s4.playing = false; cancelAnimationFrame(s4.raf); $('s4play').textContent = 'Start ▶'; return; }
+  if (s4.t >= s4.C.T - 1e-6) s4.t = 0;
+  s4.playing = true; $('s4play').textContent = 'Pauza ❚❚';
+  let last = performance.now();
+  const step = now => {
+    s4.t = Math.min(s4.C.T, s4.t + (now - last) / 1000); last = now; draw4();
+    if (s4.t < s4.C.T && s4.playing) s4.raf = requestAnimationFrame(step);
+    else { s4.playing = false; $('s4play').textContent = 'Start ▶'; }
+  };
+  s4.raf = requestAnimationFrame(step);
+};
+
+// pointer: draw a(t) in custom mode, otherwise scrub time
+let lastBar = null;
+function onChainPointer(p, e) {
+  if (e.type !== 'pointerdown' && !(e.buttons & 1)) { lastBar = null; return; }
+  const r = p.c.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+  const t = Math.max(0, Math.min(s4.C.T, p.Tinv(px)));
+  if (p === p4a && s4.preset === 'wlasne') {
+    const k = Math.max(0, Math.min(NB - 1, Math.floor(t / s4.C.T * NB)));
+    const val = Math.max(-3, Math.min(3, Math.round(p.Vinv(py) * 4) / 4));
+    const from = lastBar === null ? k : lastBar;
+    for (let j = Math.min(from, k); j <= Math.max(from, k); j++) bars[j] = val;
+    lastBar = k; compute4(); draw4();
+  } else { s4.t = t; draw4(); }
+}
+for (const p of [p4a, p4v, p4x]) {
+  p.c.addEventListener('pointerdown', e => { p.c.setPointerCapture(e.pointerId); lastBar = null; onChainPointer(p, e); });
+  p.c.addEventListener('pointermove', e => onChainPointer(p, e));
+  p.c.addEventListener('pointerup', () => { lastBar = null; });
+}
+
+// ---------- init ----------
+function drawAll() { draw2(); draw3(); draw4(); }
+setPreset4('start');
+drawAll();
+let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(drawAll, 80); });
+</script>
+</body>
+</html>

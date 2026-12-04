@@ -1,0 +1,972 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ruchy Browna — jak zobaczyć atomy, których nie widać</title>
+<style>
+:root{
+  --bg:#f6f4ef; --card:#ffffff; --ink:#1f2937; --muted:#6b7280; --line:#e5e7eb; --soft:#f3f4f6;
+  --blue:#2563eb; --red:#dc2626; --amber:#d97706; --ok:#059669; --vio:#7c3aed;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 system-ui,"Segoe UI",Roboto,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:24px 16px 80px}
+h1{font-size:2.1rem;line-height:1.2;margin:.3em 0 .2em}
+h2{font-size:1.45rem;margin:.1em 0 .4em}
+h3{font-size:1.1rem;margin:1em 0 .3em}
+.lead{color:var(--muted);font-size:1.08rem;max-width:860px}
+section{background:var(--card);border-radius:16px;padding:20px 22px;margin:22px 0;box-shadow:0 1px 3px rgba(0,0,0,.07)}
+.num{display:inline-block;background:var(--ink);color:#fff;border-radius:50%;width:1.6em;height:1.6em;text-align:center;line-height:1.6em;font-size:.85em;margin-right:.4em}
+
+.lab{display:grid;grid-template-columns:minmax(300px,600px) 1fr;gap:20px;align-items:start}
+@media (max-width:900px){.lab{grid-template-columns:1fr}}
+#sim{width:100%;aspect-ratio:1/1;display:block;border-radius:10px;background:#0b1220}
+.legend{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:.85rem;color:var(--muted);margin-top:8px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:4px}
+.plotbox h3{margin:0 0 4px;font-size:1rem}
+.plotbox .sub{font-size:.85rem;color:var(--muted);margin:0 0 6px}
+canvas.plot{width:100%;display:block;border-radius:8px;background:#fafaf7}
+#dist{height:230px}#msd{height:210px}#walk{height:330px}
+#cloud{width:100%;max-width:420px;aspect-ratio:1/1;display:block;border-radius:10px;background:#fafaf7}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin-top:12px}
+.stat{background:var(--soft);border-radius:10px;padding:6px 10px}
+.stat .k{font-size:.78rem;color:var(--muted);line-height:1.3}
+.stat .v{font-size:1.2rem;font-weight:600;font-variant-numeric:tabular-nums}
+
+.controls{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px 12px;margin-top:14px}
+.ctl{background:var(--soft);border-radius:10px;padding:8px 12px}
+.ctl .row{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.92rem}
+.ctl .row b{font-variant-numeric:tabular-nums}
+.ctl .hint{font-size:.78rem;color:var(--muted);line-height:1.35;margin-top:2px}
+.ctl input[type=range]{width:100%;accent-color:var(--blue)}
+.buttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+button{font:inherit;font-size:.95rem;padding:6px 14px;border-radius:8px;border:1px solid #d1d5db;background:#fff;cursor:pointer}
+button:hover{background:var(--soft)}
+button.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+label.chk{display:flex;align-items:center;gap:6px;cursor:pointer}
+
+.two{display:grid;grid-template-columns:minmax(260px,420px) 1fr;gap:22px;align-items:start;margin-top:18px}
+@media (max-width:900px){.two{grid-template-columns:1fr}}
+.tasks{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+.task{background:var(--soft);border-radius:12px;padding:12px 16px}
+.task h3{margin:0 0 4px}
+.task p{margin:.3em 0}
+.task button{margin-top:6px;font-size:.88rem}
+.note{font-size:.92rem;color:var(--muted)}
+details{background:var(--soft);border-radius:10px;padding:8px 14px;margin:8px 0}
+summary{cursor:pointer;font-weight:600}
+details p{margin:.5em 0 .2em}
+table{border-collapse:collapse;margin:8px 0}
+th,td{border-bottom:1px solid var(--line);padding:6px 12px;text-align:center;vertical-align:top}
+th{background:var(--soft)}
+.formula{font-family:"Cambria Math",Cambria,Georgia,serif;font-size:1.25rem;background:var(--soft);border-radius:10px;padding:10px 16px;display:inline-block;margin:6px 0}
+.formula.big{font-size:1.5rem}
+.steps{counter-reset:st;padding-left:0;list-style:none}
+.steps>li{counter-increment:st;position:relative;padding-left:2.4em;margin:12px 0}
+.steps>li::before{content:counter(st);position:absolute;left:0;top:.1em;background:var(--blue);color:#fff;border-radius:50%;width:1.6em;height:1.6em;text-align:center;line-height:1.6em;font-size:.85em}
+.timeline{display:grid;grid-template-columns:90px 1fr;gap:6px 16px;margin:10px 0}
+.timeline .y{font-weight:700;color:var(--blue);font-variant-numeric:tabular-nums}
+.big-out{font-size:1.6rem;font-weight:700;font-variant-numeric:tabular-nums}
+kbd{background:#fff;border:1px solid #d1d5db;border-radius:4px;padding:0 5px;font-size:.85em}
+</style>
+</head>
+<body>
+<main>
+
+<h1>Ruchy Browna — jak zobaczyć atomy, których nie widać</h1>
+<p class="lead">Duże kolorowe kule to <b>ziarenka</b> — takie, jakie da się zobaczyć pod zwykłym mikroskopem
+(np. drobinki pyłku albo farby w wodzie). Malutkie kropki to <b>cząsteczki wody</b>. Są o wiele za małe, żeby je zobaczyć —
+ale ciągle uderzają w ziarenka. Na razie po prostu popatrz, jak ziarenka się ruszają.</p>
+
+<section>
+  <div class="lab">
+    <div>
+      <canvas id="sim" width="600" height="600"></canvas>
+      <div class="legend">
+        <span><span class="dot" style="background:#7dd3fc"></span>cząsteczka wody</span>
+        <span><span class="dot" style="background:#fb923c;box-shadow:0 0 6px #fb923c"></span>właśnie uderzyła w ziarenko</span>
+        <span><span class="dot" style="background:#f59e0b;width:16px;height:16px"></span>ziarenko i jego ślad</span>
+        <span>✚ = skąd ziarenko wystartowało</span>
+        <span>1 kratka = jednostka odległości</span>
+      </div>
+      <div class="buttons">
+        <button id="pause" class="primary">⏸ Pauza</button>
+        <button id="newRun">⟲ Nowy pomiar</button>
+        <button id="reset">↺ Od nowa</button>
+        <span class="note"><kbd>Spacja</kbd> = pauza.</span>
+      </div>
+      <div class="controls">
+        <div class="ctl">
+          <div class="row"><label class="chk"><input type="checkbox" id="showMol" checked> Pokaż cząsteczki wody</label></div>
+          <div class="hint">Wyłącz, a zobaczysz to, co widać w prawdziwym mikroskopie: same ziarenka.</div>
+        </div>
+        <div class="ctl">
+          <div class="row"><span>Liczba ziarenek</span><b id="lG"></b></div>
+          <input type="range" id="nGrain" min="1" max="16" step="1" value="6">
+          <div class="hint">Więcej ziarenek = więcej ścieżek do uśrednienia. (Zaczyna od nowa.)</div>
+        </div>
+        <div class="ctl">
+          <div class="row"><span>Wielkość ziarenka</span><b id="lR"></b></div>
+          <input type="range" id="R" min="10" max="36" step="2" value="18">
+          <div class="hint">Promień w porównaniu z cząsteczką wody. Większe = cięższe. (Zaczyna od nowa.)</div>
+        </div>
+        <div class="ctl">
+          <div class="row"><span>Temperatura wody</span><b id="lT"></b></div>
+          <input type="range" id="tempC" min="0" max="100" step="5" value="20">
+          <div class="hint">Cieplej = cząsteczki wody szybsze i mocniej uderzają.</div>
+        </div>
+        <div class="ctl">
+          <div class="row"><span>Tempo czasu</span><b id="lTempo"></b></div>
+          <input type="range" id="tempo" min="0.1" max="8" step="0.1" value="2">
+          <div class="hint">Zwolnij, żeby zobaczyć pojedyncze uderzenia. Przyspiesz, żeby szybko zebrać dużo pomiarów.</div>
+        </div>
+        <div class="ctl">
+          <div class="row"><span>Liczba cząsteczek wody</span><b id="lN"></b></div>
+          <input type="range" id="nMol" min="400" max="2000" step="100" value="1200">
+          <div class="hint">Na słabszym komputerze zmniejsz. (Zaczyna od nowa.)</div>
+        </div>
+        <div class="ctl">
+          <div class="row"><label class="chk"><input type="checkbox" id="trails" checked> Pokaż ślady ziarenek</label></div>
+          <div class="row"><label class="chk"><input type="checkbox" id="repeat" checked> Po 60 s zacznij kolejny pomiar</label></div>
+          <div class="hint">Każdy pomiar trwa 60 s czasu symulacji. Wyniki z kolejnych pomiarów się sumują.</div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="plotbox">
+        <h3>Jak daleko od startu?</h3>
+        <p class="sub">Cienkie kolorowe linie: odległość każdego ziarenka od jego punktu startu (w kratkach).
+          <b>Gruba czarna</b>: typowa odległość — uśredniona po wszystkich ziarenkach i wszystkich chwilach startu (każdą chwilę można uznać za nowy start — tak liczył Perrin).
+          <b style="color:#dc2626">Czerwona przerywana</b>: krzywa pierwiastkowa, najlepiej pasująca do czarnej.</p>
+        <canvas id="dist" class="plot"></canvas>
+        <div class="buttons" style="margin-top:6px">
+          <label class="chk"><input type="checkbox" id="cmpT"> Porównaj: jak by to wyglądało, gdyby odległość rosła tak jak czas</label>
+        </div>
+      </div>
+      <div class="plotbox" style="margin-top:14px">
+        <h3>Średni <i>kwadrat</i> odległości</h3>
+        <p class="sub">Kropki: średnia z d² (odległość podniesiona do kwadratu). <b style="color:#dc2626">Czerwona</b>: najlepiej pasująca prosta.</p>
+        <canvas id="msd" class="plot"></canvas>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="k">Zebrane odcinki 60-sekundowe</div><div class="v" id="sPaths">–</div></div>
+        <div class="stat"><div class="k">Pomiar trwa już</div><div class="v" id="sRun">–</div></div>
+        <div class="stat"><div class="k">Typowa odległość po 15 s</div><div class="v" id="s15">–</div></div>
+        <div class="stat"><div class="k">Typowa odległość po 60 s (4× dłużej)</div><div class="v" id="s60">–</div></div>
+        <div class="stat"><div class="k">4× dłuższy czas → dalej o</div><div class="v" id="sRatio" style="color:var(--red)">–</div></div>
+        <div class="stat"><div class="k">Nachylenie prostej (kratki² na s)</div><div class="v" id="sSlope">–</div></div>
+        <div class="stat"><div class="k">Ziarenko jest cięższe od cząsteczki</div><div class="v" id="sMass">–</div></div>
+        <div class="stat"><div class="k">Energia ruchu: ziarenko / cząsteczka wody</div><div class="v" id="sKE">–</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="two">
+    <canvas id="cloud" width="420" height="420"></canvas>
+    <div>
+      <h3 style="margin-top:0">Wszystkie ziarenka startują z jednego miejsca</h3>
+      <p>Tu każdą ścieżkę przesuwamy tak, żeby zaczynała się w środku. Kolorowe linie to obecny pomiar.
+        Szare kropki to miejsca, w których ziarenka były po 60 s w poprzednich pomiarach.</p>
+      <p>Czerwony okrąg ma promień równy typowej odległości po tym czasie, który właśnie mija. Patrz, jak rośnie:
+        na początku szybko, potem <b>coraz wolniej</b>.</p>
+      <p class="note">Ziarenka nie mają ulubionego kierunku. Chmura kropek jest okrągła i jej środek stoi w miejscu.
+        Średnio ziarenko <i>nigdzie</i> nie płynie — a jednak każde odchodzi od startu coraz dalej.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Spróbuj</h2>
+  <div class="tasks">
+    <div class="task">
+      <h3><span class="num">1</span>Co widział Brown</h3>
+      <p>Wyłączamy cząsteczki wody. Tak wygląda to pod mikroskopem: ziarenko drży i błądzi, choć nikt go nie popycha, a woda stoi spokojnie.</p>
+      <p>Brown najpierw myślał, że pyłek jest żywy. Ale tak samo ruszał się pył ze skał — więc to nie życie.</p>
+      <button data-preset="brown">Pokaż mi</button>
+    </div>
+    <div class="task">
+      <h3><span class="num">2</span>Kto popycha?</h3>
+      <p>Teraz widać cząsteczki, a czas płynie wolno. Pomarańczowe kropki to te, które właśnie uderzyły w ziarenko.</p>
+      <p>Uderzają ze wszystkich stron — ale nigdy <i>dokładnie</i> tyle samo z lewej co z prawej. Ta różnica pcha ziarenko raz tu, raz tam.</p>
+      <button data-preset="kicks">Pokaż mi</button>
+    </div>
+    <div class="task">
+      <h3><span class="num">3</span>Dużo ziarenek, dużo pomiarów</h3>
+      <p>16 ziarenek i szybki czas. Patrz na chmurkę ze wspólnego startu i na grubą czarną linię.</p>
+      <p>Pojedyncze ścieżki są całkiem przypadkowe. Ale średnia z wielu robi się gładka i przewidywalna.</p>
+      <button data-preset="many">Pokaż mi</button>
+    </div>
+    <div class="task">
+      <h3><span class="num">4</span>4× dłużej — ile razy dalej?</h3>
+      <p>Gdy zbierzesz trochę ścieżek, porównaj „typową odległość po 15 s” i „po 60 s”.</p>
+      <p>Czas jest 4 razy dłuższy. Gdyby ziarenko płynęło prosto, odeszłoby 4 razy dalej. A odchodzi tylko ok. <b>2 razy</b> dalej. 2 = √4. Szara linia na wykresie pokazuje, jak by było „prosto”.</p>
+      <button data-preset="sqrt">Pokaż mi</button>
+    </div>
+    <div class="task">
+      <h3><span class="num">5</span>Cieplej</h3>
+      <p>Zapisz nachylenie prostej przy 20°C. Potem ustaw 90°C i zbierz pomiary jeszcze raz (daj im ze 2–3 minuty).</p>
+      <p>Cząsteczki są szybsze i kopią mocniej, więc nachylenie rośnie — ale w symulacji tylko o ok. 20%. Dlaczego tak mało? 90°C to w kelwinach (od −273°C) tylko o ¼ więcej niż 20°C.</p>
+      <p class="note">W prawdziwej wodzie efekt jest kilka razy większy: gorąca woda jest dużo mniej lepka (rzadsza, „mniej jak miód”), więc mniej hamuje ziarenka. W 90°C błądzą ok. 4 razy szybciej niż w 20°C.</p>
+      <button data-preset="hot">Pokaż mi</button>
+    </div>
+    <div class="task">
+      <h3><span class="num">6</span>Większe ziarenko</h3>
+      <p>Duże ziarenka błądzą dużo wolniej. Są cięższe i z każdej strony uderza w nie bardzo dużo cząsteczek naraz — więc różnice prawie się znoszą.</p>
+      <p>Dlatego kamyk w wodzie nie drży wcale, a pyłek — tak.</p>
+      <button data-preset="big">Pokaż mi</button>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Nazwijmy to, co widzisz</h2>
+  <p>Ten chaotyczny ruch ziarenek to <b>ruchy Browna</b>. Ich ślad to <b>błądzenie losowe</b>: każdy kolejny kawałek drogi idzie w przypadkowym kierunku,
+    niezależnie od tego, gdzie ziarenko było wcześniej.</p>
+  <p>Średnia odległość „ze znakiem” niczego nie mówi — ziarenka odchodzą we wszystkie strony, więc średnio wyszłoby zero. Dlatego liczymy
+    <b>średnią z kwadratu odległości</b>, ⟨d²⟩. Nawiasy ⟨ ⟩ to skrót od „średnia z”. Kwadrat jest zawsze dodatni, więc nic się nie znosi.
+    Pierwiastek z tej średniej, √⟨d²⟩, to właśnie <b>typowa odległość</b> z wykresu.</p>
+  <p>I teraz najważniejsze. Wykres ⟨d²⟩ to <b>prosta</b>. Średni kwadrat odległości rośnie <i>tak samo jak czas</i>:</p>
+  <div class="formula big">⟨d²⟩ = 4 · D · t</div>
+  <p>Liczba <b>D</b> to <b>współczynnik dyfuzji</b> — mówi, jak szybko błądzi ziarenko. (U nas: nachylenie prostej = 4·D.)
+    Skoro d² rośnie jak t, to sama odległość rośnie jak <b>pierwiastek</b> z czasu:</p>
+  <div class="formula big">typowa odległość = √⟨d²⟩ = √(4·D·t) ~ √t</div>
+  <p>4 razy dłużej → 2 razy dalej. 100 razy dłużej → tylko 10 razy dalej. Ten wzór (w 1905 roku) wymyślił <b>Albert Einstein</b>.
+    Niezależnie od niego, w 1906 roku, to samo policzył polski fizyk <b>Marian Smoluchowski</b>.</p>
+  <p class="note">Uczciwie: to jest model. Kulki są płaskie (2D), a prawdziwe ziarenko jest kilka tysięcy razy większe od cząsteczki wody,
+    nie kilka razy. Gdyby tu było tak samo, na ekranie zmieściłoby się jedno ziarenko i miliardy kropek. Ale zasada jest ta sama.
+    Na bardzo krótkich odcinkach czasu (ułamek sekundy w symulacji) ziarenko leci jeszcze prawie prosto — dlatego czarna linia na
+    samym początku jest trochę bardziej stroma niż czerwona.</p>
+</section>
+
+<section>
+  <h2>Dlaczego właśnie pierwiastek? Rzucamy monetą</h2>
+  <p>Zrobimy najprostsze błądzenie losowe. Stoisz na osi liczbowej w zerze. Rzucasz monetą: <b>orzeł → krok w prawo (+1)</b>,
+    <b>reszka → krok w lewo (−1)</b>. I tak w kółko. Poniżej 200 osób robi to naraz — każda linia to jedna osoba.</p>
+  <canvas id="walk" class="plot"></canvas>
+  <div class="buttons">
+    <button id="wPlay" class="primary">▶ Rzucaj</button>
+    <button id="wStep">+1 krok</button>
+    <button id="wStep10">+10 kroków</button>
+    <button id="wReset">↺ Od nowa</button>
+  </div>
+  <div class="stats">
+    <div class="stat"><div class="k">Liczba kroków N</div><div class="v" id="wN">0</div></div>
+    <div class="stat"><div class="k">Średnie położenie ⟨x⟩</div><div class="v" id="wMean">0</div></div>
+    <div class="stat"><div class="k">Średni kwadrat ⟨x²⟩</div><div class="v" id="wMsd" style="color:var(--red)">0</div></div>
+    <div class="stat"><div class="k">Typowa odległość √⟨x²⟩</div><div class="v" id="wRms">0</div></div>
+    <div class="stat"><div class="k">√N (dla porównania)</div><div class="v" id="wSqrt">0</div></div>
+  </div>
+  <p class="note">Popatrz na czerwony licznik: ⟨x²⟩ jest prawie równe N. Po 100 krokach typowa osoba stoi ok. 10 kroków od zera, a nie 100.</p>
+
+  <h3>Najpierw na palcach: 2 rzuty</h3>
+  <p>Możliwe są 4 wyniki, każdy tak samo prawdopodobny:</p>
+  <table>
+    <tr><th>rzuty</th><th>O O</th><th>O R</th><th>R O</th><th>R R</th><th>średnio</th></tr>
+    <tr><td>x</td><td>+2</td><td>0</td><td>0</td><td>−2</td><td><b>0</b></td></tr>
+    <tr><td>x²</td><td>4</td><td>0</td><td>0</td><td>4</td><td><b>(4+0+0+4)/4 = 2</b></td></tr>
+  </table>
+  <p>Dla 3 rzutów jest 8 wyników. x wynosi +3, +1, +1, +1, −1, −1, −1, −3. Średnia z x² = (9+1+1+1+1+1+1+9)/8 = 24/8 = <b>3</b>.
+    Widzisz wzór? Po 1 rzucie ⟨x²⟩ = 1, po 2 — 2, po 3 — 3. Czy to przypadek?</p>
+
+  <h3>A teraz dla dowolnego N</h3>
+  <ol class="steps">
+    <li>Oznaczmy kroki s₁, s₂, s₃, … Każdy jest równy +1 albo −1. Położenie po N krokach to suma:
+      <div class="formula">x<sub>N</sub> = s₁ + s₂ + … + s<sub>N</sub></div></li>
+    <li>Położenie po N krokach to położenie po N−1 krokach plus ostatni krok: x<sub>N</sub> = x<sub>N−1</sub> + s<sub>N</sub>.
+      Podnieśmy to do kwadratu (wzór skróconego mnożenia (a+b)² = a² + 2ab + b²):
+      <div class="formula">x<sub>N</sub>² = x<sub>N−1</sub>² + 2 · x<sub>N−1</sub> · s<sub>N</sub> + s<sub>N</sub>²</div></li>
+    <li>Ostatni wyraz: s<sub>N</sub>² = (+1)² = (−1)² = <b>1</b>. Zawsze.</li>
+    <li>Środkowy wyraz: moneta nie wie, gdzie stoisz. Niezależnie od x<sub>N−1</sub>, połowa osób dostanie s<sub>N</sub> = +1, połowa −1.
+      Więc 2·x<sub>N−1</sub>·s<sub>N</sub> jest raz dodatnie, raz ujemne — tak samo często i tak samo duże. Średnio: <b>0</b>.</li>
+    <li>Uśredniamy całość po wszystkich osobach:
+      <div class="formula">⟨x<sub>N</sub>²⟩ = ⟨x<sub>N−1</sub>²⟩ + 0 + 1</div>
+      Każdy krok dokłada do średniego kwadratu dokładnie 1. Zaczynamy od 0, więc po kolei: 1, 2, 3, …</li>
+    <li>Wynik:
+      <div class="formula big">⟨x<sub>N</sub>²⟩ = N &nbsp;&nbsp;⇒&nbsp;&nbsp; typowa odległość = √N</div></li>
+  </ol>
+  <p>Gdyby każdy krok miał długość ℓ (a nie 1), każdy krok dokładałby ℓ², więc ⟨x²⟩ = N·ℓ² i typowa odległość = ℓ·√N.</p>
+
+  <h3>Od monety do ziarenka</h3>
+  <p><b>Kroki co stały czas.</b> Jeśli „krok” zdarza się co τ sekund, to po czasie t jest ich N = t/τ. Czyli:</p>
+  <div class="formula">typowa odległość = ℓ · √(t/τ) ~ √t</div>
+  <p>Ziarenko nie robi równych kroków na monetę. Ale zderzenia sprawiają, że po krótkiej chwili „zapomina”, w którą stronę leciało.
+    Każda taka chwila to jakby nowy krok w losowym kierunku. Dla prawdziwego ziarenka w wodzie ta chwila trwa ok. 0,000 000 1 s —
+    więc w ciągu sekundy robi ono ok. 10 milionów takich „kroków”.</p>
+  <p><b>Dwa wymiary.</b> Pod mikroskopem ziarenko błądzi po płaszczyźnie. Każdy krok rozkładamy na część w poziomie i część w pionie.
+    W każdym kierunku osobno działa to samo rozumowanie, a odległość od startu liczymy z twierdzenia Pitagorasa:</p>
+  <div class="formula">d² = x² + y² &nbsp;&nbsp;⇒&nbsp;&nbsp; ⟨d²⟩ = ⟨x²⟩ + ⟨y²⟩ ~ t + t ~ t</div>
+  <p><b>Dlaczego nie „tak jak czas”?</b> Gdyby wszystkie kroki szły w tę samą stronę, po N krokach byłoby N·ℓ — odległość rosłaby jak czas.
+    Ale losowe kroki w dużej części <i>cofają</i> to, co zrobiły poprzednie. Z N kroków „netto” zostaje tylko około √N.</p>
+</section>
+
+<section>
+  <h2>Skąd wiadomo, że atomy istnieją?</h2>
+  <div class="timeline">
+    <div class="y">1827</div><div><b>Robert Brown</b>, botanik, ogląda pod mikroskopem drobinki z pyłku kwiatów w wodzie. Drżą i błądzą bez końca. Ten sam ruch widzi u drobin pyłu ze skał i szkła — więc to nie życie. Nikt nie umie tego wyjaśnić.</div>
+    <div class="y">ok. 1900</div><div>Wielu chemików używa atomów jako wygodnego pomysłu. Ale część poważnych naukowców (np. Wilhelm Ostwald, Ernst Mach) uważa, że atomy to tylko wymysł — skoro nikt ich nigdy nie widział.</div>
+    <div class="y">1905</div><div><b>Albert Einstein</b> pokazuje: jeśli woda składa się z cząsteczek, które się ruszają, to uderzenia muszą popychać małe ziarenka. I przewiduje dokładnie, jak: ⟨d²⟩ = 4·D·t. Do tego podaje, ile wynosi D — a w tym wzorze siedzi liczba cząsteczek w porcji wody.</div>
+    <div class="y">1906</div><div><b>Marian Smoluchowski</b> (Lwów, potem Kraków) niezależnie dochodzi do tego samego wyniku.</div>
+    <div class="y">1908–1909</div><div><b>Jean Perrin</b> w Paryżu robi tysiące pomiarów. Rysuje na kratkach położenia ziarenek co 30 sekund (dlatego mamy tu kratki!). Sprawdza: ⟨d²⟩ rośnie dokładnie jak t. Z nachylenia liczy, ile cząsteczek jest w porcji wody. Wynik zgadza się z zupełnie innymi metodami.</div>
+    <div class="y">1909</div><div>Nawet Ostwald przyznaje, że atomy istnieją.</div>
+    <div class="y">1926</div><div>Perrin dostaje Nagrodę Nobla.</div>
+  </div>
+
+  <h3>Dlaczego to dowód?</h3>
+  <p>Wyobraź sobie, że woda jest „ciągła”, gładka jak galaretka, bez żadnych cząsteczek. Wtedy naciska na ziarenko <b>równo ze wszystkich stron</b>. Siły się znoszą. Ziarenko stoi.</p>
+  <p>Ziarenko drży tylko dlatego, że woda jest zrobiona z osobnych kawałków, które uderzają w nie <i>pojedynczo i przypadkowo</i>. Raz z jednej strony uderzy kilka więcej, raz z drugiej.</p>
+  <p>I jeszcze ważniejsze: <b>im mniejsze i liczniejsze są cząsteczki, tym słabiej ziarenko drży</b>. Gdyby było ich nieskończenie wiele i były nieskończenie małe — nie drżałoby wcale. Czyli z tego, <i>jak mocno</i> drży, można policzyć, <i>ile</i> jest cząsteczek. To jakby policzyć ziarenka piasku, patrząc, jak bardzo trzęsie się piłka plażowa uderzana przez wiatr z piaskiem.</p>
+
+  <h3>Policz cząsteczki jak Perrin</h3>
+  <p>Einstein podał wzór na D dla kulki o promieniu a w cieczy o lepkości η (lepkość mówi, jak „gęsta” jest ciecz — miód ma dużą, woda małą):</p>
+  <div class="formula">D = R·T / (N<sub>A</sub> · 6π · η · a)</div>
+  <p>R = 8,31 to stała gazowa, T to temperatura w kelwinach, a <b>N<sub>A</sub></b> — <b>liczba Avogadra</b> — mówi, ile cząsteczek jest w jednym molu (dla wody: w 18 gramach, czyli w dużej łyżce).
+    Wszystko oprócz N<sub>A</sub> da się zmierzyć. Mierzymy ⟨d²⟩, liczymy D, a z D — N<sub>A</sub>.</p>
+  <div class="ctl" style="max-width:560px">
+    <div class="row"><span>Ziarenko o promieniu 0,5 μm, woda 20°C. Po 60 s typowa odległość wyniosła:</span><b id="lPd"></b></div>
+    <input type="range" id="perrinD" min="3" max="30" step="0.1" value="10.2">
+    <div class="hint">μm = mikrometr = tysięczna część milimetra. Przesuwaj i patrz, jak zmienia się wynik.</div>
+  </div>
+  <p>Wtedy D = ⟨d²⟩ / (4·t) = <b id="pD"></b> m²/s, a liczba cząsteczek w jednym molu:</p>
+  <div class="big-out">N<sub>A</sub> ≈ <span id="pNA"></span></div>
+  <p class="note">Prawdziwa wartość: N<sub>A</sub> = 6,022 · 10²³ (602 tryliardy). Perrin dostał ok. 6–7 · 10²³ — świetnie jak na mikroskop i stoper.
+    Zauważ: mniejsze drżenie → większa liczba cząsteczek. Drżenie równe zero oznaczałoby nieskończenie wiele cząsteczek, czyli wodę „ciągłą”.</p>
+</section>
+
+<section>
+  <h2>Sprawdź się</h2>
+  <details><summary>1. Ziarenko w ciągu minuty odeszło średnio 10 μm od startu. Jak daleko odejdzie średnio w ciągu 4 minut? A w ciągu 100 minut?</summary>
+    <p>4 razy dłużej → √4 = 2 razy dalej, czyli ok. 20 μm. 100 razy dłużej → √100 = 10 razy dalej, ok. 100 μm (0,1 mm). Wcale nie 1 mm!</p></details>
+  <details><summary>2. Rzucasz monetą 10 000 razy i robisz kroki ±1. Jak daleko od zera typowo staniesz?</summary>
+    <p>√10 000 = 100 kroków. A średnie położenie (ze znakiem) wynosi 0.</p></details>
+  <details><summary>3. Dlaczego liczymy średnią z d², a nie po prostu średnie położenie?</summary>
+    <p>Bo ziarenka odchodzą we wszystkie strony równie często. Średnie położenie wychodzi zero — tak jakby nikt się nie ruszał. Kwadrat jest zawsze dodatni, więc pokazuje, jak daleko, bez względu na kierunek.</p></details>
+  <details><summary>4. Dlaczego nie widać, żeby kamyk na dnie szklanki drżał?</summary>
+    <p>Kamyk jest ogromny w porównaniu z cząsteczkami. Uderza w niego tyle cząsteczek naraz, że różnice między stronami są znikome w porównaniu z jego masą. Ruchy Browna widać tylko dla ziarenek mniejszych niż kilka mikrometrów.</p></details>
+  <details><summary>5. Kropla atramentu w szklance wody (bez mieszania) rozchodzi się sama. Dlaczego robi to coraz wolniej?</summary>
+    <p>To ten sam mechanizm — cząsteczki barwnika błądzą losowo (to się nazywa <b>dyfuzja</b>). Rozmiar plamy rośnie jak √t. Żeby plama była 2 razy szersza, trzeba czekać 4 razy dłużej. Dlatego herbatę z cukrem mieszamy łyżeczką.</p></details>
+  <details><summary>6. Herbata w torebce: w gorącej wodzie kolor rozchodzi się szybciej niż w zimnej. Dlaczego?</summary>
+    <p>W cieplejszej wodzie cząsteczki są szybsze, mocniej popychają cząsteczki barwnika, a do tego woda jest mniej lepka. D jest większe, więc błądzenie jest szybsze.</p></details>
+  <details><summary>7. Ktoś psika perfumy w rogu pokoju, 5 m od Ciebie. Gdyby zapach rozchodził się tylko przez dyfuzję (D w powietrzu ok. 0,00001 m²/s), ile trzeba by czekać?</summary>
+    <p>d² ≈ 6·D·t (w 3D jest 6 zamiast 4), więc t ≈ 25 / 0,00006 ≈ 400 000 s — prawie 5 dni! W praktyce czujesz zapach po minucie, bo powietrze w pokoju cały czas płynie (przeciągi, ciepłe powietrze unosi się w górę). Dyfuzja jest szybka tylko na małych odległościach.</p></details>
+  <details><summary>8. Gdyby woda nie składała się z cząsteczek, tylko była gładka i ciągła — co zobaczyłby Brown?</summary>
+    <p>Nic ciekawego. Woda naciskałaby równo ze wszystkich stron, siły by się znosiły i ziarenko stałoby w miejscu. Drżenie ziarenek to „podpis” pojedynczych cząsteczek.</p></details>
+  <details><summary>9. W symulacji ziarenko jest ok. 16 razy cięższe od cząsteczki wody, ale ma średnio tyle samo energii ruchu (sprawdź w licznikach!). Co to mówi o jego prędkości?</summary>
+    <p>E = ½·m·v². Ta sama energia przy masie 16 razy większej oznacza v² 16 razy mniejsze, czyli prędkość √16 = 4 razy mniejszą. Prawdziwe ziarenko jest miliardy razy cięższe od cząsteczki, więc porusza się bardzo powoli — ale jednak!</p></details>
+</section>
+
+</main>
+
+<script>
+"use strict";
+// =================== SYMULACJA: ziarenka w wodzie ===================
+const W = 600, H = 600, HW = W / 2;
+const CELL = 50;                 // jedna kratka w pikselach
+const r = 3, m = 1;              // cząsteczka wody: promień, masa
+const MASS_K = 0.05;             // masa ziarenka = MASS_K · R²
+const KT_REF = 3600;             // kT/m w 20°C, (px/s)²
+const cToKT = c => KT_REF * (c + 273.15) / 293.15;
+const L = 60, DTS = 0.25, K = Math.round(L / DTS);   // pomiar: 60 s, próbka co 0,25 s
+const COLORS = ["#f59e0b","#ef4444","#10b981","#a855f7","#ec4899","#22d3ee","#84cc16","#f97316",
+                "#eab308","#14b8a6","#f43f5e","#8b5cf6","#06b6d4","#65a30d","#d946ef","#fb923c"];
+
+const S = { nGrain:6, R:18, tempC:20, tempo:2, nMol:1200, showMol:true, trails:true, repeat:true, cmpT:false, paused:false };
+
+const mod = x => ((x % W) + W) % W;
+const wrapD = d => d > HW ? d - W : (d < -HW ? d + W : d);
+function gauss(){ const u = 1 - Math.random(), v = Math.random(); return Math.sqrt(-2*Math.log(u)) * Math.cos(2*Math.PI*v); }
+
+let N = 0, mx, my, mvx, mvy, mhit, mcell;
+let G = [], M = 1, kT = KT_REF, simTime = 0;
+const cs = W / Math.floor(W / (2*r)), gc = Math.round(W / cs);
+const head = new Int32Array(gc * gc);
+let next = new Int32Array(0);
+
+let run = null, acc = null, endpoints = [], keRatio = 1, hist = [], tClear = 0, tick = 0;
+
+function reset(){
+  simTime = 0; kT = cToKT(S.tempC); M = MASS_K * S.R * S.R;
+  const R = S.R;
+  // ziarenka: losowo, bez nakładania
+  G = [];
+  for (let i = 0; i < S.nGrain; i++){
+    let x, y, tries = 0;
+    do { x = Math.random() * W; y = Math.random() * H; tries++; }
+    while (tries < 500 && G.some(g => Math.hypot(wrapD(g.ux - x), wrapD(g.uy - y)) < 2*R + 10));
+    const s = Math.sqrt(kT / M);
+    G.push({ ux:x, uy:y, vx:gauss()*s, vy:gauss()*s, col:COLORS[i % COLORS.length] });
+  }
+  // cząsteczki wody: na poruszonej siatce, poza ziarenkami
+  const spots = [], sp = Math.sqrt(W * H / (S.nMol * 1.3));
+  const n1 = Math.floor(W / sp);
+  const stp = W / n1;
+  for (let a = 0; a < n1; a++) for (let b = 0; b < n1; b++){
+    const x = mod((a + 0.5) * stp + (Math.random() - 0.5) * (stp - 2*r) * 0.8);
+    const y = mod((b + 0.5) * stp + (Math.random() - 0.5) * (stp - 2*r) * 0.8);
+    if (G.some(g => Math.hypot(wrapD(g.ux - x), wrapD(g.uy - y)) < R + r + 1.5)) continue;
+    spots.push([x, y]);
+  }
+  for (let i = spots.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [spots[i], spots[j]] = [spots[j], spots[i]]; }
+  N = Math.min(S.nMol, spots.length);
+  mx = new Float64Array(N); my = new Float64Array(N); mvx = new Float64Array(N); mvy = new Float64Array(N);
+  mhit = new Float64Array(N).fill(-9); mcell = new Int32Array(N); next = new Int32Array(N);
+  const s = Math.sqrt(kT / m);
+  for (let i = 0; i < N; i++){ mx[i] = spots[i][0]; my[i] = spots[i][1]; mvx[i] = gauss()*s; mvy[i] = gauss()*s; }
+  // całkowity pęd = 0 (inaczej wszystko by dryfowało w jedną stronę)
+  let px = 0, py = 0, mt = N * m + G.length * M;
+  for (let i = 0; i < N; i++){ px += m * mvx[i]; py += m * mvy[i]; }
+  for (const g of G){ px += M * g.vx; py += M * g.vy; }
+  for (let i = 0; i < N; i++){ mvx[i] -= px / mt; mvy[i] -= py / mt; }
+  for (const g of G){ g.vx -= px / mt; g.vy -= py / mt; }
+  keRatio = 1;
+  clearMeasurements();
+}
+
+function clearMeasurements(){
+  acc = { sum:new Float64Array(K + 1), cnt:new Float64Array(K + 1) };
+  endpoints = [];
+  resumeRuns();
+}
+function startRun(){
+  run = { t0:simTime, k:0, done:false, ox:G.map(g => g.ux), oy:G.map(g => g.uy), paths:G.map(() => [0, 0]) };
+}
+
+function setTemperature(c){
+  const k2 = cToKT(c), f = Math.sqrt(k2 / kT);
+  for (let i = 0; i < N; i++){ mvx[i] *= f; mvy[i] *= f; }
+  for (const g of G){ g.vx *= f; g.vy *= f; }
+  kT = k2;
+  clearMeasurements();
+}
+
+// ---------- fizyka ----------
+// Woda wokół naszego okienka: co jakiś czas cząsteczka dostaje nową, losową prędkość z temperatury wody
+// (tak jakby wymieniała się z resztą szklanki). Utrzymuje to temperaturę i usuwa sztuczne prądy w małym pudełku.
+let BATH = 0.5;                  // ile razy na sekundę (średnio) na cząsteczkę
+function move(dt){
+  const pb = BATH * dt, sb = Math.sqrt(kT / m);
+  for (let i = 0; i < N; i++){
+    if (Math.random() < pb){ mvx[i] = gauss()*sb; mvy[i] = gauss()*sb; }
+    let x = mx[i] + mvx[i]*dt, y = my[i] + mvy[i]*dt;
+    if (x < 0) x += W; else if (x >= W) x -= W;
+    if (y < 0) y += H; else if (y >= H) y -= H;
+    mx[i] = x; my[i] = y;
+  }
+  for (const g of G){ g.ux += g.vx*dt; g.uy += g.vy*dt; }
+}
+
+function collide(){
+  head.fill(-1);
+  for (let i = 0; i < N; i++){
+    const c = Math.min(gc-1, (my[i] / cs) | 0) * gc + Math.min(gc-1, (mx[i] / cs) | 0);
+    mcell[i] = c; next[i] = head[c]; head[c] = i;
+  }
+  // woda – woda
+  const d0 = 2*r, d02 = d0*d0;
+  for (let i = 0; i < N; i++){
+    const ci = mcell[i], a = ci % gc, b = (ci / gc) | 0;
+    for (let dy = -1; dy <= 1; dy++){
+      const bb = (b + dy + gc) % gc;
+      for (let dx = -1; dx <= 1; dx++){
+        const aa = (a + dx + gc) % gc;
+        for (let j = head[bb*gc + aa]; j !== -1; j = next[j]){
+          if (j <= i) continue;
+          const ex = wrapD(mx[j] - mx[i]), ey = wrapD(my[j] - my[i]), e2 = ex*ex + ey*ey;
+          if (e2 >= d02 || e2 === 0) continue;
+          const d = Math.sqrt(e2), nx = ex/d, ny = ey/d, ov = (d0 - d) * 0.5;
+          mx[i] = mod(mx[i] - nx*ov); my[i] = mod(my[i] - ny*ov);
+          mx[j] = mod(mx[j] + nx*ov); my[j] = mod(my[j] + ny*ov);
+          const dvn = (mvx[j] - mvx[i])*nx + (mvy[j] - mvy[i])*ny;
+          if (dvn < 0){ mvx[i] += dvn*nx; mvy[i] += dvn*ny; mvx[j] -= dvn*nx; mvy[j] -= dvn*ny; }
+        }
+      }
+    }
+  }
+  // ziarenko – woda
+  const R = S.R, reach = R + r, reach2 = reach*reach, rc = Math.ceil(reach / cs), tm = m + M;
+  for (const g of G){
+    const gx = mod(g.ux), gy = mod(g.uy), a0 = (gx / cs) | 0, b0 = (gy / cs) | 0;
+    for (let db = -rc; db <= rc; db++){
+      const bb = ((b0 + db) % gc + gc) % gc;
+      for (let da = -rc; da <= rc; da++){
+        const aa = ((a0 + da) % gc + gc) % gc;
+        for (let j = head[bb*gc + aa]; j !== -1; j = next[j]){
+          const ex = wrapD(mx[j] - gx), ey = wrapD(my[j] - gy), e2 = ex*ex + ey*ey;
+          if (e2 >= reach2) continue;
+          const d = Math.sqrt(e2) || 1e-6, nx = ex/d, ny = ey/d, ov = reach - d;
+          g.ux -= nx*ov*m/tm; g.uy -= ny*ov*m/tm;
+          mx[j] = mod(mx[j] + nx*ov*M/tm); my[j] = mod(my[j] + ny*ov*M/tm);
+          const dvn = (mvx[j] - g.vx)*nx + (mvy[j] - g.vy)*ny;
+          if (dvn < 0){
+            const f = 2 * dvn / tm;
+            g.vx += f*m*nx; g.vy += f*m*ny; mvx[j] -= f*M*nx; mvy[j] -= f*M*ny;
+            mhit[j] = simTime;
+          }
+        }
+      }
+    }
+  }
+  // ziarenko – ziarenko
+  for (let i = 0; i < G.length; i++) for (let j = i + 1; j < G.length; j++){
+    const A = G[i], B = G[j];
+    const ex = wrapD(B.ux - A.ux), ey = wrapD(B.uy - A.uy), e2 = ex*ex + ey*ey, dd = 2*R;
+    if (e2 >= dd*dd || e2 === 0) continue;
+    const d = Math.sqrt(e2), nx = ex/d, ny = ey/d, ov = (dd - d) * 0.5;
+    A.ux -= nx*ov; A.uy -= ny*ov; B.ux += nx*ov; B.uy += ny*ov;
+    const dvn = (B.vx - A.vx)*nx + (B.vy - A.vy)*ny;
+    if (dvn < 0){ A.vx += dvn*nx; A.vy += dvn*ny; B.vx -= dvn*nx; B.vy -= dvn*ny; }
+  }
+}
+
+// Co 0,25 s zapisujemy położenia. Średnią liczymy „sposobem Perrina”: każda chwila może być nowym startem,
+// więc z jednej długiej ścieżki dostajemy wiele odcinków o długości t (dla każdego t od 0,25 s do 60 s).
+function sample(){
+  if (!run || run.done) return;
+  while (simTime - tClear >= (tick + 1) * DTS){
+    tick++;
+    G.forEach((g, i) => {
+      const h = hist[i];
+      h.x.push(g.ux); h.y.push(g.uy);
+      if (h.x.length > K + 1){ h.x.shift(); h.y.shift(); }
+      const n = h.x.length - 1;
+      for (let k = 1; k <= n; k++){
+        const dx = g.ux - h.x[n - k], dy = g.uy - h.y[n - k];
+        acc.sum[k] += dx*dx + dy*dy; acc.cnt[k]++;
+      }
+      run.paths[i].push(g.ux - run.ox[i], g.uy - run.oy[i]);
+    });
+    run.k++;
+    if (run.k >= K){
+      G.forEach((g, i) => endpoints.push([g.ux - run.ox[i], g.uy - run.oy[i]]));
+      if (endpoints.length > 800) endpoints.splice(0, endpoints.length - 800);
+      if (S.repeat) startRun(); else { run.done = true; return; }
+    }
+  }
+}
+function resumeRuns(){   // po ponownym włączeniu „kolejny pomiar”
+  tClear = simTime; tick = 0; hist = G.map(g => ({ x:[g.ux], y:[g.uy] }));
+  startRun();
+}
+
+function advance(simDt){
+  let v2max = 1;
+  for (let i = 0; i < N; i++){ const v2 = mvx[i]*mvx[i] + mvy[i]*mvy[i]; if (v2 > v2max) v2max = v2; }
+  const vmax = Math.sqrt(v2max), MAXSUB = 60, maxStep = 0.3 * r;
+  let n = Math.ceil(simDt * vmax / maxStep);
+  if (n > MAXSUB){ n = MAXSUB; simDt = MAXSUB * maxStep / vmax; }   // komputer nie nadąża: zwalniamy
+  n = Math.max(1, n);
+  const h = simDt / n;
+  for (let k = 0; k < n; k++){ move(h); collide(); simTime += h; sample(); }
+  // energia ruchu: ziarenko / cząsteczka (wygładzona)
+  let km = 0, kg = 0;
+  for (let i = 0; i < N; i++) km += mvx[i]*mvx[i] + mvy[i]*mvy[i];
+  for (const g of G) kg += M * (g.vx*g.vx + g.vy*g.vy);
+  if (N && G.length){
+    const ratio = (kg / G.length) / (m * km / N);
+    keRatio += (ratio - keRatio) * (1 - Math.exp(-simDt / 25));
+  }
+}
+
+// ---------- pomiary: odczyty ----------
+const msdAt = k => acc.cnt[k] ? acc.sum[k] / acc.cnt[k] : NaN;
+function fitSlope(){      // ⟨d²⟩ ≈ a·t, najlepsza prosta przez zero
+  let sxy = 0, sxx = 0;
+  for (let k = 1; k <= K; k++) if (acc.cnt[k]){
+    const t = k * DTS, w = acc.cnt[k];
+    sxy += w * t * msdAt(k); sxx += w * t * t;
+  }
+  return sxx ? sxy / sxx : NaN;
+}
+const pathsDone = () => acc.cnt[K];
+
+// ---------- rysowanie ----------
+const $ = id => document.getElementById(id);
+function fit(c, ctx, w, h){
+  const dpr = window.devicePixelRatio || 1;
+  w = w || c.clientWidth; h = h || c.clientHeight;
+  if (c.width !== Math.round(w*dpr) || c.height !== Math.round(h*dpr)){ c.width = Math.round(w*dpr); c.height = Math.round(h*dpr); }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { w, h };
+}
+function niceStep(span, n){
+  for (const s of [0.1,0.2,0.25,0.5,1,2,2.5,5,10,20,25,50,100,200,250,500,1000,2000,5000]) if (span / s <= n) return s;
+  return 10000;
+}
+const fmt = (v, d = 1) => isFinite(v) ? v.toFixed(d).replace(".", ",") : "–";
+
+const simC = $("sim"), sctx = simC.getContext("2d");
+function drawSim(){
+  fit(simC, sctx, W, H);
+  const c = sctx, R = S.R, micro = !S.showMol;
+  if (micro){
+    const g = c.createRadialGradient(W/2, H/2, W*0.15, W/2, H/2, W*0.75);
+    g.addColorStop(0, "#f7f2e1"); g.addColorStop(0.75, "#e3dcc3"); g.addColorStop(1, "#8a826b");
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+  } else { c.fillStyle = "#0b1220"; c.fillRect(0, 0, W, H); }
+  // kratki
+  c.strokeStyle = micro ? "rgba(60,50,30,0.22)" : "rgba(148,163,184,0.16)"; c.lineWidth = 1;
+  c.beginPath();
+  for (let x = CELL; x < W; x += CELL){ c.moveTo(x + 0.5, 0); c.lineTo(x + 0.5, H); }
+  for (let y = CELL; y < H; y += CELL){ c.moveTo(0, y + 0.5); c.lineTo(W, y + 0.5); }
+  c.stroke();
+  // cząsteczki wody
+  if (!micro){
+    c.fillStyle = "rgba(125,211,252,0.75)";
+    c.beginPath();
+    for (let i = 0; i < N; i++){ if (simTime - mhit[i] < 0.25) continue; c.moveTo(mx[i] + r*0.9, my[i]); c.arc(mx[i], my[i], r*0.9, 0, 6.2832); }
+    c.fill();
+    c.fillStyle = "#fb923c";
+    c.beginPath();
+    for (let i = 0; i < N; i++){ if (simTime - mhit[i] >= 0.25) continue; c.moveTo(mx[i] + r*1.25, my[i]); c.arc(mx[i], my[i], r*1.25, 0, 6.2832); }
+    c.fill();
+  }
+  // ślady i punkty startu
+  if (S.trails && run){
+    G.forEach((g, i) => {
+      const p = run.paths[i], ox = run.ox[i], oy = run.oy[i];
+      c.strokeStyle = g.col; c.globalAlpha = micro ? 0.8 : 0.9; c.lineWidth = 2;
+      c.beginPath();
+      let px = null, py = null;
+      const pts = [];
+      for (let k = 0; k < p.length; k += 2) pts.push([ox + p[k], oy + p[k+1]]);
+      pts.push([g.ux, g.uy]);
+      for (const [ux, uy] of pts){
+        const x = mod(ux), y = mod(uy);
+        if (px === null || Math.abs(x - px) > HW || Math.abs(y - py) > HW) c.moveTo(x, y); else c.lineTo(x, y);
+        px = x; py = y;
+      }
+      c.stroke(); c.globalAlpha = 1;
+      const sx = mod(ox), sy = mod(oy);
+      c.strokeStyle = micro ? "#1f2937" : "#fff"; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(sx - 7, sy); c.lineTo(sx + 7, sy); c.moveTo(sx, sy - 7); c.lineTo(sx, sy + 7); c.stroke();
+      c.strokeStyle = g.col; c.lineWidth = 1;
+      c.beginPath(); c.moveTo(sx - 6, sy); c.lineTo(sx + 6, sy); c.moveTo(sx, sy - 6); c.lineTo(sx, sy + 6); c.stroke();
+    });
+  }
+  // ziarenka (także „po drugiej stronie”, gdy wystają za brzeg)
+  for (const g of G){
+    const gx = mod(g.ux), gy = mod(g.uy);
+    for (const ox of [-W, 0, W]) for (const oy of [-H, 0, H]){
+      const x = gx + ox, y = gy + oy;
+      if (x < -R || x > W + R || y < -R || y > H + R) continue;
+      const gr = c.createRadialGradient(x - R*0.35, y - R*0.35, R*0.1, x, y, R);
+      if (micro){ gr.addColorStop(0, "#c9a24a"); gr.addColorStop(0.7, "#8a6420"); gr.addColorStop(1, "rgba(90,60,20,0.85)"); }
+      else { gr.addColorStop(0, "#fff"); gr.addColorStop(0.25, g.col); gr.addColorStop(1, g.col); }
+      c.fillStyle = gr;
+      c.beginPath(); c.arc(x, y, R, 0, 6.2832); c.fill();
+      c.strokeStyle = micro ? g.col : "rgba(0,0,0,0.35)"; c.lineWidth = micro ? 2.5 : 1.5; c.stroke();
+    }
+  }
+  c.font = "13px system-ui, sans-serif";
+  c.fillStyle = micro ? "rgba(40,30,10,0.7)" : "rgba(226,232,240,0.6)";
+  c.fillText(micro ? "widok jak w mikroskopie — cząsteczek wody nie widać" : "kto wyjdzie za brzeg, wraca z drugiej strony", 8, H - 10);
+  if (S.paused){ c.font = "bold 16px system-ui, sans-serif"; c.fillText("⏸ pauza", W - 80, 24); }
+}
+
+function frameAxes(c, x0, y0, x1, y1, tMax, yMax, yStep, yFmt){
+  c.strokeStyle = "#d1d5db"; c.lineWidth = 1;
+  c.beginPath(); c.moveTo(x0, y0); c.lineTo(x0, y1); c.lineTo(x1, y1); c.stroke();
+  c.font = "11px system-ui, sans-serif"; c.fillStyle = "#6b7280";
+  c.textAlign = "center";
+  for (let t = 0; t <= tMax + 1e-9; t += 10){ const x = x0 + t / tMax * (x1 - x0); c.fillRect(x, y1, 1, 4); c.fillText(t + " s", x, y1 + 15); }
+  c.textAlign = "right";
+  for (let v = 0; v <= yMax + 1e-9; v += yStep){
+    const y = y1 - v / yMax * (y1 - y0);
+    c.fillStyle = "#eef0f2"; if (v > 0) c.fillRect(x0 + 1, y, x1 - x0, 1);
+    c.fillStyle = "#6b7280"; c.fillText(yFmt(v), x0 - 4, y + 4);
+  }
+  c.textAlign = "left";
+}
+
+let distYMax = 2, msdYMax = 4;
+const distC = $("dist"), dctx = distC.getContext("2d");
+function drawDist(){
+  const { w, h } = fit(distC, dctx); const c = dctx; c.clearRect(0, 0, w, h);
+  const x0 = 40, x1 = w - 12, y0 = 12, y1 = h - 30;
+  const a = fitSlope();   // px²/s
+  let top = 0.5;
+  if (run) run.paths.forEach(p => { for (let k = 0; k < p.length; k += 2) top = Math.max(top, Math.hypot(p[k], p[k+1]) / CELL); });
+  for (let k = 1; k <= K; k++) if (acc.cnt[k]) top = Math.max(top, Math.sqrt(msdAt(k)) / CELL);
+  const target = Math.max(1, top * 1.12);
+  distYMax += (target - distYMax) * 0.08; if (distYMax < top) distYMax = top * 1.05;
+  const step = niceStep(distYMax, 5);
+  frameAxes(c, x0, y0, x1, y1, L, distYMax, step, v => fmt(v, step < 1 ? 1 : 0));
+  const X = t => x0 + t / L * (x1 - x0), Y = v => y1 - Math.min(v, distYMax * 1.02) / distYMax * (y1 - y0);
+  c.fillStyle = "#6b7280"; c.fillText("kratki", x0 + 4, y0 + 8);
+  // ścieżki obecnego pomiaru
+  if (run) run.paths.forEach((p, i) => {
+    c.strokeStyle = G[i] ? G[i].col : "#999"; c.globalAlpha = 0.55; c.lineWidth = 1.2; c.beginPath();
+    for (let k = 0; k < p.length; k += 2){ const t = k / 2 * DTS, d = Math.hypot(p[k], p[k+1]) / CELL; if (k) c.lineTo(X(t), Y(d)); else c.moveTo(X(t), Y(d)); }
+    c.stroke();
+  });
+  c.globalAlpha = 1;
+  // porównanie: „gdyby jak t”
+  const k15 = Math.round(15 / DTS);
+  if (S.cmpT && acc.cnt[k15]){
+    const d15 = Math.sqrt(msdAt(k15)) / CELL;
+    c.strokeStyle = "#9ca3af"; c.lineWidth = 2; c.setLineDash([3, 4]);
+    c.beginPath(); c.moveTo(X(0), Y(0)); c.lineTo(X(L), Y(d15 * L / 15)); c.stroke(); c.setLineDash([]);
+    c.fillStyle = "#6b7280"; c.font = "12px system-ui, sans-serif";
+    const tl = Math.min(L, 15 * distYMax / d15 * 0.92);
+    c.fillText("gdyby rosło jak czas", Math.min(X(tl) + 6, x1 - 120), Y(d15 * tl / 15) + 4);
+  }
+  // krzywa √t
+  if (isFinite(a) && a > 0){
+    c.strokeStyle = "#dc2626"; c.lineWidth = 2; c.setLineDash([7, 5]); c.beginPath();
+    for (let i = 0; i <= 200; i++){ const t = L * i / 200, d = Math.sqrt(a * t) / CELL; if (i) c.lineTo(X(t), Y(d)); else c.moveTo(X(t), Y(d)); }
+    c.stroke(); c.setLineDash([]);
+  }
+  // średnia
+  c.strokeStyle = "#111827"; c.lineWidth = 3; c.beginPath(); let started = false;
+  for (let k = 0; k <= K; k++){
+    const v = k === 0 ? 0 : msdAt(k); if (!isFinite(v)) continue;
+    const xx = X(k * DTS), yy = Y(Math.sqrt(v) / CELL);
+    if (started) c.lineTo(xx, yy); else { c.moveTo(xx, yy); started = true; }
+  }
+  c.stroke();
+  // znaczniki 15 s i 60 s
+  for (const t of [15, 60]){
+    const k = Math.round(t / DTS); if (!acc.cnt[k]) continue;
+    const yy = Y(Math.sqrt(msdAt(k)) / CELL);
+    c.fillStyle = "#111827"; c.beginPath(); c.arc(X(t), yy, 4.5, 0, 6.2832); c.fill();
+  }
+  if (run && !run.done){ c.strokeStyle = "rgba(37,99,235,0.35)"; c.lineWidth = 1; const xx = X(Math.min(L, simTime - run.t0)); c.beginPath(); c.moveTo(xx, y0); c.lineTo(xx, y1); c.stroke(); }
+}
+
+const msdC = $("msd"), mctx = msdC.getContext("2d");
+function drawMsd(){
+  const { w, h } = fit(msdC, mctx); const c = mctx; c.clearRect(0, 0, w, h);
+  const x0 = 40, x1 = w - 12, y0 = 12, y1 = h - 30;
+  const a = fitSlope(), C2 = CELL * CELL;
+  let top = 1;
+  for (let k = 1; k <= K; k++) if (acc.cnt[k]) top = Math.max(top, msdAt(k) / C2);
+  if (isFinite(a)) top = Math.max(top, a * L / C2);
+  const target = top * 1.1;
+  msdYMax += (target - msdYMax) * 0.08; if (msdYMax < top) msdYMax = top * 1.05;
+  const step = niceStep(msdYMax, 5);
+  frameAxes(c, x0, y0, x1, y1, L, msdYMax, step, v => fmt(v, step < 1 ? 1 : 0));
+  const X = t => x0 + t / L * (x1 - x0), Y = v => y1 - Math.min(v, msdYMax * 1.02) / msdYMax * (y1 - y0);
+  c.fillStyle = "#6b7280"; c.fillText("kratki²", x0 + 4, y0 + 8);
+  if (isFinite(a) && a > 0){
+    c.strokeStyle = "#dc2626"; c.lineWidth = 2.2;
+    c.beginPath(); c.moveTo(X(0), Y(0)); c.lineTo(X(L), Y(a * L / C2)); c.stroke();
+    c.fillStyle = "#dc2626"; c.font = "bold 12px system-ui, sans-serif";
+    c.fillText("prosta: ⟨d²⟩ = " + fmt(a / C2, 2) + " · t", x0 + 10, y0 + 24);
+  }
+  c.fillStyle = "#111827";
+  for (let k = 2; k <= K; k += 2) if (acc.cnt[k]){ c.beginPath(); c.arc(X(k * DTS), Y(msdAt(k) / C2), 2.2, 0, 6.2832); c.fill(); }
+}
+
+const cloudC = $("cloud"), cctx = cloudC.getContext("2d");
+let cloudScale = 3;
+function drawCloud(){
+  const { w } = fit(cloudC, cctx); const h = w; const c = cctx; c.clearRect(0, 0, w, h);
+  const cx = w / 2, cy = h / 2, a = fitSlope();
+  // skala: zmieść chmurę (w kratkach)
+  let ext = 2;
+  for (const [dx, dy] of endpoints) ext = Math.max(ext, Math.hypot(dx, dy) / CELL);
+  if (run) run.paths.forEach(p => { for (let k = 0; k < p.length; k += 2) ext = Math.max(ext, Math.hypot(p[k], p[k+1]) / CELL); });
+  if (isFinite(a)) ext = Math.max(ext, 1.6 * Math.sqrt(a * L) / CELL);
+  cloudScale += (ext * 1.08 - cloudScale) * 0.05; if (cloudScale < ext) cloudScale = ext * 1.02;
+  const sc = (w / 2 - 8) / cloudScale;            // px na kratkę
+  const P = (dx, dy) => [cx + dx / CELL * sc, cy + dy / CELL * sc];
+  // kratki
+  const gs = niceStep(cloudScale, 6);
+  c.strokeStyle = "#eceae4"; c.lineWidth = 1; c.beginPath();
+  for (let v = gs; v <= cloudScale; v += gs){
+    for (const s of [-1, 1]){ c.moveTo(cx + s*v*sc, 0); c.lineTo(cx + s*v*sc, h); c.moveTo(0, cy + s*v*sc); c.lineTo(w, cy + s*v*sc); }
+  }
+  c.stroke();
+  c.strokeStyle = "#d1d5db"; c.beginPath(); c.moveTo(cx, 0); c.lineTo(cx, h); c.moveTo(0, cy); c.lineTo(w, cy); c.stroke();
+  c.fillStyle = "#9ca3af"; c.font = "11px system-ui, sans-serif";
+  c.fillText("kratka siatki = " + fmt(gs, gs < 1 ? 1 : 0) + (gs === 1 ? " kratka" : " kratki"), 8, h - 8);
+  // końce poprzednich pomiarów
+  c.fillStyle = "rgba(107,114,128,0.45)";
+  for (const [dx, dy] of endpoints){ const [x, y] = P(dx, dy); c.beginPath(); c.arc(x, y, 3, 0, 6.2832); c.fill(); }
+  // okrąg: typowa odległość teraz
+  if (run){
+    const k = Math.min(K, run.done ? K : run.k), v = k ? msdAt(k) : 0;
+    if (isFinite(v) && v > 0){
+      const rad = Math.sqrt(v) / CELL * sc;
+      c.strokeStyle = "#dc2626"; c.lineWidth = 2.5; c.beginPath(); c.arc(cx, cy, rad, 0, 6.2832); c.stroke();
+      c.fillStyle = "#dc2626"; c.font = "bold 12px system-ui, sans-serif";
+      c.fillText("po " + fmt(k * DTS, 0) + " s: " + fmt(Math.sqrt(v) / CELL) + " kr.", cx + rad * 0.72 + 4, cy - rad * 0.72 - 4);
+    }
+    // obecne ścieżki
+    run.paths.forEach((p, i) => {
+      const g = G[i]; if (!g) return;
+      c.strokeStyle = g.col; c.lineWidth = 1.6; c.globalAlpha = 0.85; c.beginPath();
+      for (let k2 = 0; k2 < p.length; k2 += 2){ const [x, y] = P(p[k2], p[k2+1]); if (k2) c.lineTo(x, y); else c.moveTo(x, y); }
+      const [ex, ey] = P(g.ux - run.ox[i], g.uy - run.oy[i]); c.lineTo(ex, ey); c.stroke(); c.globalAlpha = 1;
+      c.fillStyle = g.col; c.beginPath(); c.arc(ex, ey, 4.5, 0, 6.2832); c.fill();
+    });
+  }
+  c.fillStyle = "#111827"; c.beginPath(); c.arc(cx, cy, 3.5, 0, 6.2832); c.fill();
+  c.font = "12px system-ui, sans-serif"; c.fillText("start", cx + 6, cy - 6);
+}
+
+function updateStats(){
+  const k15 = Math.round(15 / DTS), C2 = CELL * CELL, a = fitSlope();
+  $("sPaths").textContent = pathsDone() || "czekam…";
+  $("sRun").textContent = run ? (run.done ? "koniec" : fmt(Math.min(L, simTime - run.t0), 0) + " s z " + L) : "–";
+  const d15 = Math.sqrt(msdAt(k15)) / CELL, d60 = Math.sqrt(msdAt(K)) / CELL;
+  $("s15").textContent = isFinite(d15) ? fmt(d15) + " kratki" : "–";
+  $("s60").textContent = isFinite(d60) ? fmt(d60) + " kratki" : "czekam…";
+  $("sRatio").textContent = isFinite(d15) && isFinite(d60) ? "× " + fmt(d60 / d15, 2) : "–";
+  $("sSlope").textContent = isFinite(a) ? fmt(a / C2, 2) : "–";
+  $("sMass").textContent = fmt(M / m, 0) + " ×";
+  $("sKE").textContent = fmt(keRatio, 2);
+}
+
+// ---------- pętla ----------
+let last = performance.now();
+function frame(now){
+  const fdt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = Math.max(last, now);
+  if (!S.paused) advance(fdt * S.tempo);
+  drawSim(); drawDist(); drawMsd(); drawCloud(); updateStats();
+  walkFrame();
+  requestAnimationFrame(frame);
+}
+
+// ---------- sterowanie ----------
+function syncLabels(){
+  $("lG").textContent = S.nGrain;
+  $("lR").textContent = (S.R / r).toFixed(0) + " × większy";
+  $("lT").textContent = S.tempC + "°C";
+  $("lTempo").textContent = S.tempo.toFixed(1) + "×";
+  $("lN").textContent = S.nMol;
+  $("pause").textContent = S.paused ? "▶ Start" : "⏸ Pauza";
+}
+function setControl(id, val){ const el = $(id); if (el.type === "checkbox") el.checked = val; else el.value = val; }
+$("nGrain").addEventListener("input", e => { S.nGrain = +e.target.value; syncLabels(); });
+$("nGrain").addEventListener("change", reset);
+$("R").addEventListener("input", e => { S.R = +e.target.value; syncLabels(); });
+$("R").addEventListener("change", reset);
+$("nMol").addEventListener("input", e => { S.nMol = +e.target.value; syncLabels(); });
+$("nMol").addEventListener("change", reset);
+$("tempC").addEventListener("input", e => { S.tempC = +e.target.value; setTemperature(S.tempC); syncLabels(); });
+$("tempo").addEventListener("input", e => { S.tempo = +e.target.value; syncLabels(); });
+$("showMol").addEventListener("change", e => { S.showMol = e.target.checked; });
+$("trails").addEventListener("change", e => { S.trails = e.target.checked; });
+$("repeat").addEventListener("change", e => { S.repeat = e.target.checked; if (S.repeat && run && run.done) resumeRuns(); });
+$("cmpT").addEventListener("change", e => { S.cmpT = e.target.checked; });
+$("pause").addEventListener("click", () => { S.paused = !S.paused; syncLabels(); });
+$("reset").addEventListener("click", reset);
+$("newRun").addEventListener("click", clearMeasurements);
+document.addEventListener("keydown", e => {
+  if (e.code === "Space" && e.target.tagName !== "INPUT" && e.target.tagName !== "BUTTON"){ e.preventDefault(); S.paused = !S.paused; syncLabels(); }
+});
+
+const PRESETS = {
+  brown: { showMol:false, nGrain:1, R:18, tempC:20, tempo:1, trails:true, reset:true },
+  kicks: { showMol:true, nGrain:2, R:22, tempC:20, tempo:0.3, trails:false, reset:true },
+  many:  { showMol:true, nGrain:16, R:14, tempC:20, tempo:6, trails:true, reset:true },
+  sqrt:  { showMol:true, nGrain:16, R:14, tempC:20, tempo:6, trails:true, cmpT:true, reset:true },
+  hot:   { showMol:true, nGrain:16, R:14, tempC:90, tempo:6, trails:true, reset:true },
+  big:   { showMol:true, nGrain:4, R:34, tempC:20, tempo:4, trails:true, reset:true },
+};
+document.querySelectorAll("[data-preset]").forEach(b => b.addEventListener("click", () => {
+  const pr = PRESETS[b.dataset.preset];
+  for (const k of ["showMol","nGrain","R","tempC","tempo","trails","cmpT"]) if (k in pr){ S[k] = pr[k]; setControl(k, pr[k]); }
+  S.paused = false; syncLabels();
+  if (pr.reset) reset();
+  $("sim").scrollIntoView({ behavior:"smooth", block:"start" });
+}));
+
+// =================== MONETA: błądzenie losowe 1D ===================
+const WM = 200, WMAX = 400;
+const wPath = new Int16Array(WM * (WMAX + 1));
+let wN = 0, wPlaying = false, wAcc = 0;
+function wReset(){ wPath.fill(0); wN = 0; drawWalk(); wStats(); }
+function wStep(n){
+  for (let s = 0; s < n && wN < WMAX; s++){
+    for (let i = 0; i < WM; i++) wPath[i*(WMAX+1) + wN + 1] = wPath[i*(WMAX+1) + wN] + (Math.random() < 0.5 ? 1 : -1);
+    wN++;
+  }
+  if (wN >= WMAX){ wPlaying = false; $("wPlay").textContent = "▶ Rzucaj"; }
+  drawWalk(); wStats();
+}
+function wStats(){
+  let s = 0, s2 = 0;
+  for (let i = 0; i < WM; i++){ const x = wPath[i*(WMAX+1) + wN]; s += x; s2 += x*x; }
+  $("wN").textContent = wN;
+  $("wMean").textContent = fmt(s / WM, 2);
+  $("wMsd").textContent = fmt(s2 / WM, 1);
+  $("wRms").textContent = fmt(Math.sqrt(s2 / WM), 1);
+  $("wSqrt").textContent = fmt(Math.sqrt(wN), 1);
+}
+const walkC = $("walk"), wctx = walkC.getContext("2d");
+function drawWalk(){
+  const { w, h } = fit(walkC, wctx); const c = wctx; c.clearRect(0, 0, w, h);
+  const x0 = 44, hx = 120, x1 = w - hx - 20, y0 = 12, y1 = h - 30, YR = 64;
+  const X = n => x0 + n / WMAX * (x1 - x0), Y = v => (y0 + y1) / 2 - v / YR * (y1 - y0) / 2;
+  // osie
+  c.strokeStyle = "#d1d5db"; c.lineWidth = 1;
+  c.beginPath(); c.moveTo(x0, y0); c.lineTo(x0, y1); c.moveTo(x0, Y(0)); c.lineTo(x1, Y(0)); c.stroke();
+  c.font = "11px system-ui, sans-serif"; c.fillStyle = "#6b7280"; c.textAlign = "right";
+  for (let v = -60; v <= 60; v += 20) c.fillText(v, x0 - 4, Y(v) + 4);
+  c.textAlign = "center";
+  for (let n = 0; n <= WMAX; n += 50){ c.fillRect(X(n), y1, 1, 4); c.fillText(n, X(n), y1 + 15); }
+  c.textAlign = "left"; c.fillText("liczba kroków N →", x1 - 110, y1 + 26 > h ? h - 2 : y1 + 26);
+  c.save(); c.translate(12, (y0 + y1) / 2 + 30); c.rotate(-Math.PI / 2); c.fillText("położenie x", 0, 0); c.restore();
+  c.save(); c.beginPath(); c.rect(x0, y0, x1 - x0, y1 - y0); c.clip();
+  // ±N (gdyby zawsze w jedną stronę)
+  c.strokeStyle = "#cbd5e1"; c.setLineDash([2, 4]); c.lineWidth = 1.5;
+  c.beginPath(); c.moveTo(X(0), Y(0)); c.lineTo(X(YR), Y(YR)); c.moveTo(X(0), Y(0)); c.lineTo(X(YR), Y(-YR)); c.stroke(); c.setLineDash([]);
+  // ścieżki
+  c.lineWidth = 1; c.strokeStyle = "rgba(37,99,235,0.12)";
+  for (let i = 0; i < WM; i++){
+    const o = i*(WMAX+1); c.beginPath(); c.moveTo(X(0), Y(0));
+    for (let n = 1; n <= wN; n++) c.lineTo(X(n), Y(wPath[o + n]));
+    c.stroke();
+  }
+  c.strokeStyle = "#2563eb"; c.lineWidth = 2; c.beginPath(); c.moveTo(X(0), Y(0));
+  for (let n = 1; n <= wN; n++) c.lineTo(X(n), Y(wPath[n])); c.stroke();
+  // ±√N
+  c.strokeStyle = "#dc2626"; c.lineWidth = 2.2; c.setLineDash([7, 5]);
+  for (const s of [1, -1]){ c.beginPath(); for (let n = 0; n <= WMAX; n++){ const y = Y(s * Math.sqrt(n)); if (n) c.lineTo(X(n), y); else c.moveTo(X(n), y); } c.stroke(); }
+  c.setLineDash([]); c.restore();
+  c.fillStyle = "#dc2626"; c.font = "bold 12px system-ui, sans-serif"; c.fillText("+√N", X(WMAX) - 30, Y(Math.sqrt(WMAX)) - 6); c.fillText("−√N", X(WMAX) - 30, Y(-Math.sqrt(WMAX)) + 16);
+  c.fillStyle = "#94a3b8"; c.font = "12px system-ui, sans-serif"; c.fillText("gdyby zawsze w prawo (x = N)", X(8), Y(YR) + 14);
+  // histogram położeń
+  const hx0 = x1 + 16, bins = new Array(33).fill(0);
+  for (let i = 0; i < WM; i++){ const v = wPath[i*(WMAX+1) + wN]; const b = Math.floor((v + 66) / 4); if (b >= 0 && b < 33) bins[b]++; }
+  const bmax = Math.max(8, ...bins);
+  c.fillStyle = "rgba(37,99,235,0.6)";
+  for (let b = 0; b < 33; b++){ const v0 = b * 4 - 66, ya = Y(v0 + 4), yb = Y(v0); c.fillRect(hx0, ya + 0.5, bins[b] / bmax * hx, Math.max(1, yb - ya - 1)); }
+  c.fillStyle = "#6b7280"; c.font = "11px system-ui, sans-serif"; c.fillText("ile osób stoi gdzie", hx0, y0 + 8);
+}
+function walkFrame(){
+  if (!wPlaying) return;
+  wAcc += 1;
+  if (wAcc >= 1){ wAcc = 0; wStep(1); }
+}
+$("wPlay").addEventListener("click", () => {
+  if (wN >= WMAX) wReset();
+  wPlaying = !wPlaying; $("wPlay").textContent = wPlaying ? "⏸ Stop" : "▶ Rzucaj";
+});
+$("wStep").addEventListener("click", () => wStep(1));
+$("wStep10").addEventListener("click", () => wStep(10));
+$("wReset").addEventListener("click", () => { wPlaying = false; $("wPlay").textContent = "▶ Rzucaj"; wReset(); });
+window.addEventListener("resize", drawWalk);
+
+// =================== PERRIN: liczymy N_A ===================
+function perrin(){
+  const dum = +$("perrinD").value, d = dum * 1e-6, t = 60, T = 293.15, eta = 1.0e-3, a = 0.5e-6, Rg = 8.314;
+  const D = d * d / (4 * t), NA = Rg * T / (6 * Math.PI * eta * a * D);
+  $("lPd").textContent = fmt(dum, 1) + " μm";
+  const sci = (v, dg) => { const e = Math.floor(Math.log10(v)), mnt = v / 10 ** e; return mnt.toFixed(dg).replace(".", ",") + " · 10" + String(e).split("").map(ch => "⁰¹²³⁴⁵⁶⁷⁸⁹"["0123456789".indexOf(ch)] || "⁻").join(""); };
+  $("pD").textContent = sci(D, 2);
+  $("pNA").textContent = sci(NA, 2);
+}
+$("perrinD").addEventListener("input", perrin);
+
+syncLabels();
+reset();
+wReset();
+perrin();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
