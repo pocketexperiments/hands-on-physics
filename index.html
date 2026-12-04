@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fizyka do klikania — interaktywne doświadczenia</title>
+<style>
+:root{ --bg:#f6f4ef; --card:#ffffff; --ink:#1f2937; --muted:#6b7280; --blue:#2563eb; }
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 system-ui,"Segoe UI",Roboto,sans-serif}
+main{max-width:900px;margin:0 auto;padding:32px 16px 80px}
+h1{font-size:2.2rem;line-height:1.2;margin:.2em 0 .2em}
+.lead{color:var(--muted);font-size:1.1rem;max-width:720px}
+.list{display:grid;gap:16px;margin-top:26px}
+a.card{display:grid;grid-template-columns:auto 1fr;gap:4px 18px;align-items:start;background:var(--card);border-radius:16px;
+  padding:18px 22px;box-shadow:0 1px 3px rgba(0,0,0,.07);color:inherit;text-decoration:none;transition:transform .12s, box-shadow .12s}
+a.card:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(0,0,0,.10)}
+.icon{grid-row:span 2;font-size:2.2rem;line-height:1;margin-top:4px}
+.card h2{margin:0;font-size:1.3rem;color:var(--blue)}
+.card p{margin:0;color:var(--ink)}
+.tags{grid-column:2;font-size:.85rem;color:var(--muted);margin-top:4px}
+footer{margin-top:36px;font-size:.9rem;color:var(--muted)}
+</style>
+</head>
+<body>
+<main>
+  <h1>Fizyka do klikania</h1>
+  <p class="lead">Interaktywne doświadczenia z fizyki i matematyki dla ciekawych 14–15-latków.
+    Najpierw przesuwasz, klikasz i patrzysz, co się dzieje — dopiero potem nazwy i wzory.
+    Wszystko działa w przeglądarce, bez instalowania.</p>
+
+  <div class="list">
+    <a class="card" href="01-ruch-calka-pochodna/index.html">
+      <span class="icon">🚗</span>
+      <h2>Ruch, pola i nachylenia</h2>
+      <p>Jak z prędkości policzyć, gdzie jesteś — i jak z położenia odczytać, jak szybko jedziesz. Po drodze: całka i pochodna.</p>
+      <span class="tags">ruch · wykresy · całka · pochodna</span>
+    </a>
+    <a class="card" href="02-parowanie/index.html">
+      <span class="icon">💧</span>
+      <h2>Parowanie</h2>
+      <p>Dlaczego woda znika, choć się nie gotuje? Cząsteczki, ich prędkości, wilgotność — i czemu parowanie chłodzi.</p>
+      <span class="tags">cząsteczki · temperatura · rozkład prędkości · wilgotność</span>
+    </a>
+    <a class="card" href="03-ruchy-browna/index.html">
+      <span class="icon">🔬</span>
+      <h2>Ruchy Browna</h2>
+      <p>Jak zobaczyć atomy, których nie widać: drżące ziarenka, błądzenie losowe i dlaczego odległość rośnie jak √t.</p>
+      <span class="tags">atomy · błądzenie losowe · pierwiastek z czasu · liczba Avogadra</span>
+    </a>
+  </div>
+
+  <footer>Każde doświadczenie to jedna strona — można ją też pobrać i otworzyć bez internetu.</footer>
+</main>
+</body>
+</html>
